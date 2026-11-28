@@ -7402,6 +7402,12 @@
         },
         {
             "manufacturer": "NEO",
+            "model": "Door Sensor",
+            "model_id": "1122",
+            "battery_type": "CR123A"
+        },
+        {
+            "manufacturer": "NEO",
             "model": "NAS-AB02B2",
             "model_id": "_TZE200_t1blo2bj",
             "battery_type": "CR123A",
@@ -13913,12 +13919,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "NEO",
-            "model": "Door Sensor",
-            "model_id": "1122",
-            "battery_type": "CR123A"
         }
     ]
 }

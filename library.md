@@ -1,4 +1,4 @@
-## 2395 Devices in library
+## 2396 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1285,6 +1285,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Nedis                                           |Temperature and humidity sensor                                                               |CR2450                    |ZBSC10WT                                                                              |
 |Neo                                             |Alarm                                                                                         |CR123A                    |NAS-AB02B2                                                                            |
 |Neo                                             |Alarm (NAS-AB02B2)                                                                            |CR123A Lithium            |                                                                                      |
+|NEO                                             |Door Sensor                                                                                   |CR123A                    |                                                                                  1122|
 |NEO                                             |NAS-AB02B2                                                                                    |2× CR123A                 |_TZE200_t1blo2bj                                                                      |
 |Neo                                             |NAS-AB02B2                                                                                    |2× CR123A-3V              |TS0601                                                                                |
 |Neo                                             |NAS-AB06B2                                                                                    |18650                     |                                                                                      |
