@@ -13913,6 +13913,13 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "NEO",
+            "model": "PIR Sensor",
+            "model_id": "1123",
+            "battery_type": "CR123A",
+            "battery_quantity": 2
         }
     ]
 }
