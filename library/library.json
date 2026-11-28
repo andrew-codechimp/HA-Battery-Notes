@@ -7439,6 +7439,13 @@
             "battery_type": "Solar"
         },
         {
+            "manufacturer": "NEO",
+            "model": "PIR Sensor",
+            "model_id": "1123",
+            "battery_type": "CR123A",
+            "battery_quantity": 2
+        },
+        {
             "manufacturer": "Neo",
             "model": "Temperature & humidity sensor and alarm",
             "model_id": "NAS-AB02B0",
@@ -13919,13 +13926,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "NEO",
-            "model": "PIR Sensor",
-            "model_id": "1123",
-            "battery_type": "CR123A",
-            "battery_quantity": 2
         }
     ]
 }
