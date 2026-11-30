@@ -8,6 +8,7 @@ from custom_components.battery_notes.const import (
     CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
     CONF_ENABLE_AUTODISCOVERY,
     CONF_ENABLE_REPLACED,
+    CONF_EXCLUDE_RECHARGEABLE,
     CONF_HIDE_BATTERY,
     CONF_HIDE_BATTERY_LOW,
     CONF_ROUND_BATTERY,
@@ -55,6 +56,7 @@ async def test_user_flow(hass: HomeAssistant) -> None:
             CONF_ENABLE_AUTODISCOVERY: True,
             CONF_ENABLE_REPLACED: True,
             CONF_HIDE_BATTERY_LOW: False,
+            CONF_EXCLUDE_RECHARGEABLE: False,
             CONF_USER_LIBRARY: "",
         },
     }
@@ -126,6 +128,7 @@ async def test_options(
             CONF_ENABLE_AUTODISCOVERY: not enabled,
             CONF_ENABLE_REPLACED: not enabled,
             CONF_HIDE_BATTERY_LOW: not enabled,
+            CONF_EXCLUDE_RECHARGEABLE: not enabled,
             CONF_USER_LIBRARY: "previous_library.json",
         },
     }
@@ -145,6 +148,7 @@ async def test_options(
             CONF_ENABLE_AUTODISCOVERY: enabled,
             CONF_ENABLE_REPLACED: enabled,
             CONF_HIDE_BATTERY_LOW: enabled,
+            CONF_EXCLUDE_RECHARGEABLE: enabled,
             CONF_USER_LIBRARY: user_library,
         },
     }

@@ -17,6 +17,7 @@ from custom_components.battery_notes.const import (
     CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
     CONF_ENABLE_AUTODISCOVERY,
     CONF_ENABLE_REPLACED,
+    CONF_EXCLUDE_RECHARGEABLE,
     CONF_HIDE_BATTERY,
     CONF_HIDE_BATTERY_LOW,
     CONF_ROUND_BATTERY,
@@ -90,6 +91,7 @@ def mock_config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
             CONF_ENABLE_AUTODISCOVERY: True,
             CONF_ENABLE_REPLACED: True,
             CONF_HIDE_BATTERY_LOW: False,
+            CONF_EXCLUDE_RECHARGEABLE: False,
             CONF_USER_LIBRARY: "",
         },
     }

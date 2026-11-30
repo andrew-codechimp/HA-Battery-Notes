@@ -4,7 +4,11 @@ import json
 from unittest.mock import MagicMock, mock_open
 
 import pytest
-from custom_components.battery_notes.library import Library, ModelInfo
+from custom_components.battery_notes.library import (
+    DeviceBatteryDetails,
+    Library,
+    ModelInfo,
+)
 
 
 @pytest.mark.parametrize(
@@ -227,3 +231,26 @@ async def test_invalid_entries_skipped(
     assert details is not None
     assert details.battery_type == "CR2540"
     assert caplog.text.count("Skipping invalid device") == 5
+
+
+@pytest.mark.parametrize(
+    ("battery_type", "expected"),
+    [
+        pytest.param("Rechargeable", True, id="rechargeable"),
+        pytest.param("irreplaceable", True, id="irreplaceable-lowercase"),
+        pytest.param("CR2032", False, id="coin-cell"),
+        pytest.param("AAA", False, id="aaa"),
+    ],
+)
+def test_is_rechargeable(battery_type: str, expected: bool) -> None:
+    """Test devices without a user replaceable battery are identified."""
+    details = DeviceBatteryDetails(
+        manufacturer="Test",
+        model="Test",
+        model_id="",
+        hw_version="",
+        battery_type=battery_type,
+        battery_quantity=1,
+    )
+
+    assert details.is_rechargeable is expected

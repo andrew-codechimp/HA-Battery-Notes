@@ -94,6 +94,7 @@ class BatteryNotesDomainConfig:
     enable_replaced: bool = True
     hide_battery: bool = False
     hide_battery_low: bool = False
+    exclude_rechargeable: bool = False
     round_battery: bool = False
     default_battery_increased_threshold: int = DEFAULT_BATTERY_INCREASE_THRESHOLD
     default_battery_low_threshold: int = DEFAULT_BATTERY_LOW_THRESHOLD

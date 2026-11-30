@@ -42,6 +42,7 @@ from .const import (
     CONF_DEVICE_NAME,
     CONF_ENABLE_AUTODISCOVERY,
     CONF_ENABLE_REPLACED,
+    CONF_EXCLUDE_RECHARGEABLE,
     CONF_FILTER_OUTLIERS,
     CONF_HIDE_BATTERY,
     CONF_HIDE_BATTERY_LOW,
@@ -94,6 +95,9 @@ OPTIONS_SCHEMA = vol.Schema(
                     vol.Required(CONF_ENABLE_REPLACED): selector.BooleanSelector(),
                     vol.Required(
                         CONF_HIDE_BATTERY_LOW, default=False
+                    ): selector.BooleanSelector(),
+                    vol.Required(
+                        CONF_EXCLUDE_RECHARGEABLE, default=False
                     ): selector.BooleanSelector(),
                     vol.Optional(CONF_USER_LIBRARY): selector.TextSelector(),
                 }
@@ -484,6 +488,7 @@ class BatteryNotesFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_ENABLE_AUTODISCOVERY: True,
                     CONF_ENABLE_REPLACED: True,
                     CONF_HIDE_BATTERY_LOW: False,
+                    CONF_EXCLUDE_RECHARGEABLE: False,
                     CONF_USER_LIBRARY: "",
                 },
             }

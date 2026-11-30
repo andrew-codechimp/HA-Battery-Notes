@@ -13,6 +13,7 @@ from custom_components.battery_notes.const import (
     CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
     CONF_ENABLE_AUTODISCOVERY,
     CONF_ENABLE_REPLACED,
+    CONF_EXCLUDE_RECHARGEABLE,
     CONF_HIDE_BATTERY,
     CONF_HIDE_BATTERY_LOW,
     CONF_ROUND_BATTERY,
@@ -52,6 +53,7 @@ CUSTOM_OPTIONS = {
         CONF_ENABLE_AUTODISCOVERY: False,
         CONF_ENABLE_REPLACED: False,
         CONF_HIDE_BATTERY_LOW: True,
+        CONF_EXCLUDE_RECHARGEABLE: True,
         CONF_USER_LIBRARY: "custom_library.json",
     },
 }
@@ -210,6 +212,21 @@ async def test_update_options(
     config = vars(mock_config_entry.runtime_data.domain_config).copy()
     assert config.pop("store") is old_runtime_data.store
     assert config == snapshot
+
+
+async def test_setup_entry_without_exclude_rechargeable(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test options saved before exclude rechargeable existed keep discovering all."""
+    options = deepcopy(dict(mock_config_entry.options))
+    del options[CONF_ADVANCED_SETTINGS][CONF_EXCLUDE_RECHARGEABLE]
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(mock_config_entry, options=options)
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert mock_config_entry.runtime_data.domain_config.exclude_rechargeable is False
 
 
 async def test_update_options_clear_user_library(

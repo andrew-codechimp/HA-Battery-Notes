@@ -116,6 +116,17 @@ class DiscoveryManager:
                 if not device_battery_details or device_battery_details.is_manual:
                     continue
 
+                if (
+                    self.ha_config.exclude_rechargeable
+                    and device_battery_details.is_rechargeable
+                ):
+                    _LOGGER.debug(
+                        "%s: Battery type %s is excluded, skipping new discovery",
+                        device_entry.id,
+                        device_battery_details.battery_type,
+                    )
+                    continue
+
                 config_entry = self.hass.config_entries.async_get_entry(
                     device_entry.config_entry_id
                 )

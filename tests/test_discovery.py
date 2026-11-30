@@ -219,6 +219,49 @@ async def test_device_not_discovered(
     assert hass.config_entries.flow.async_progress_by_handler(DOMAIN) == []
 
 
+@pytest.mark.parametrize(
+    ("exclude_rechargeable", "source_device", "expected_flows"),
+    [
+        pytest.param(
+            True,
+            ModelInfo("Aqara", "Roller shade driver E1", "ZNJLBL01LM", None),
+            0,
+            id="rechargeable-excluded",
+        ),
+        pytest.param(
+            False,
+            ModelInfo("Aqara", "Roller shade driver E1", "ZNJLBL01LM", None),
+            1,
+            id="rechargeable-included",
+        ),
+        pytest.param(
+            True,
+            ModelInfo("LUMI", "lumi.sensor_magnet.aq2", None, None),
+            1,
+            id="replaceable-included",
+        ),
+    ],
+    indirect=["source_device"],
+)
+@pytest.mark.usefixtures("source_device")
+async def test_exclude_rechargeable(
+    hass: HomeAssistant,
+    discovery_manager: DiscoveryManager,
+    exclude_rechargeable: bool,
+    expected_flows: int,
+) -> None:
+    """Test the option skips only devices without a replaceable battery."""
+    discovery_manager.ha_config.exclude_rechargeable = exclude_rechargeable
+
+    await discovery_manager.start_discovery()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert (
+        len(hass.config_entries.flow.async_progress_by_handler(DOMAIN))
+        == expected_flows
+    )
+
+
 async def test_discovery_creates_subentry(
     hass: HomeAssistant,
     discovered_flow: ConfigFlowResult,

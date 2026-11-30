@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN
+from .const import DOMAIN, NON_REPLACEABLE_BATTERY_TYPES
 from .coordinator import MY_KEY
 
 _LOGGER = logging.getLogger(__name__)
@@ -411,6 +411,11 @@ class DeviceBatteryDetails(NamedTuple):
     def is_manual(self):
         """Return whether the device should be discovered or battery type suggested."""
         return self.battery_type.casefold() == "manual".casefold()
+
+    @property
+    def is_rechargeable(self) -> bool:
+        """Return whether the device has no user replaceable battery."""
+        return self.battery_type.casefold() in NON_REPLACEABLE_BATTERY_TYPES
 
     @property
     def battery_type_and_quantity(self):

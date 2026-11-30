@@ -49,6 +49,7 @@ from .const import (
     CONF_DEVICE_NAME,
     CONF_ENABLE_AUTODISCOVERY,
     CONF_ENABLE_REPLACED,
+    CONF_EXCLUDE_RECHARGEABLE,
     CONF_FILTER_OUTLIERS,
     CONF_HIDE_BATTERY,
     CONF_HIDE_BATTERY_LOW,
@@ -170,6 +171,10 @@ async def async_setup_entry(
     domain_config.hide_battery_low = config_entry.options[CONF_ADVANCED_SETTINGS].get(
         CONF_HIDE_BATTERY_LOW, False
     )
+    # Entries saved before this option existed don't have it
+    domain_config.exclude_rechargeable = config_entry.options[
+        CONF_ADVANCED_SETTINGS
+    ].get(CONF_EXCLUDE_RECHARGEABLE, False)
     # The options form omits the optional user library when it is cleared
     domain_config.user_library = config_entry.options[CONF_ADVANCED_SETTINGS].get(
         CONF_USER_LIBRARY, ""

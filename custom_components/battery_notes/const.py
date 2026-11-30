@@ -50,8 +50,12 @@ CONF_FILTER_OUTLIERS = "filter_outliers"
 CONF_RETAIN_STATE = "retain_state"
 CONF_ADVANCED_SETTINGS = "advanced_settings"
 CONF_HIDE_BATTERY_LOW = "hide_battery_low"
+CONF_EXCLUDE_RECHARGEABLE = "exclude_rechargeable"
 
 DATA_LIBRARY = "library"
+
+# Library battery types for devices without a user replaceable battery
+NON_REPLACEABLE_BATTERY_TYPES: Final = frozenset({"rechargeable", "irreplaceable"})
 
 SERVICE_BATTERY_REPLACED = "set_battery_replaced"
 SERVICE_DATA_DATE_TIME_REPLACED = "datetime_replaced"

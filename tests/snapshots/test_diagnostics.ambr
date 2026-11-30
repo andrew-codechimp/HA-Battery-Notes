@@ -23,6 +23,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -80,6 +81,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -132,6 +134,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -204,6 +207,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -254,6 +258,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -297,6 +302,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -358,6 +364,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -414,6 +421,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -486,6 +494,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -557,6 +566,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -623,6 +633,7 @@
         'advanced_settings': dict({
           'enable_autodiscovery': True,
           'enable_replaced': True,
+          'exclude_rechargeable': False,
           'hide_battery_low': False,
           'user_library': '',
         }),
