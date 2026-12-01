@@ -6673,6 +6673,12 @@
         },
         {
             "manufacturer": "Lidl",
+            "model": "Livarno Lux switch and dimming light remote control",
+            "model_id": "FB21-001",
+            "battery_type": "CR2450"
+        },
+        {
+            "manufacturer": "Lidl",
             "model": "Parkside smart watering timer (PSBZS A1)",
             "battery_type": "AA",
             "battery_quantity": 2
@@ -13933,12 +13939,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "Lidl",
-            "model": "Livarno Lux switch and dimming light remote control",
-            "model_id": "FB21-001",
-            "battery_type": "CR2450"
         }
     ]
 }
