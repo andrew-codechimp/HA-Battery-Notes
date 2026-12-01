@@ -12416,6 +12416,12 @@
         {
             "manufacturer": "Ubiquiti",
             "model": "USL Environmental",
+            "model_id": "USL-Environmental-EU",
+            "battery_type": "CR123A"
+        },
+        {
+            "manufacturer": "Ubiquiti",
+            "model": "USL Environmental",
             "model_id": "USL-Environmental-US",
             "battery_type": "CR123A"
         },
@@ -13957,12 +13963,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "Ubiquiti",
-            "model": "USL Environmental",
-            "model_id": "USL-Environmental-EU",
-            "battery_type": "CR123A"
         }
     ]
 }

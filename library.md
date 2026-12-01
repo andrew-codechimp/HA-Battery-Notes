@@ -1,4 +1,4 @@
-## 2402 Devices in library
+## 2403 Devices in library
 
 This file is auto generated, do not modify
 
@@ -2133,6 +2133,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |TUYATEC-yg5dcbfu                                |RH3052                                                                                        |CR2032                    |                                                                                      |
 |U-tec Group Inc.                                |Ultraloq Bolt F Matter                                                                        |8× AA                     |                                                                                     1|
 |Ubiquiti                                        |USL Entry                                                                                     |CR123A                    |USL-Entry-EU                                                                          |
+|Ubiquiti                                        |USL Environmental                                                                             |CR123A                    |USL-Environmental-EU                                                                  |
 |Ubiquiti                                        |USL Environmental                                                                             |CR123A                    |USL-Environmental-US                                                                  |
 |Ujin                                            |Aqua-Sense BLE                                                                                |CR2450                    |                                                                                      |
 |Ujin                                            |RHT-Z-H367                                                                                    |2× AA                     |                                                                                      |
