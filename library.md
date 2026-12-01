@@ -1,4 +1,4 @@
-## 2397 Devices in library
+## 2398 Devices in library
 
 This file is auto generated, do not modify
 
@@ -2189,6 +2189,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Withings                                        |BPM Core                                                                                      |Rechargeable              |                                                                                      |
 |Withings                                        |Smart Body Analyzer                                                                           |4× AAA                    |                                                                                      |
 |Withings                                        |Thermo                                                                                        |2× AAA                    |                                                                                      |
+|WMUN                                            |Universal smart IR remote control on batteries                                                |2× AAA                    |ZS05                                                                                  |
 |Woox                                            |Smart garden irrigation control                                                               |2× AA                     |R7060                                                                                 |
 |Woox                                            |Smart garden irrigation control (R7060)                                                       |4× AA                     |                                                                                      |
 |Woox                                            |Smart siren (R7051)                                                                           |Rechargeable              |                                                                                      |
