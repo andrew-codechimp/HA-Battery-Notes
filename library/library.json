@@ -13926,6 +13926,13 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "WMUN",
+            "model": "Universal smart IR remote control on batteries",
+            "model_id": "ZS05",
+            "battery_type": "AAA",
+            "battery_quantity": 2
         }
     ]
 }
