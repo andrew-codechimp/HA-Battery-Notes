@@ -13926,6 +13926,12 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "Lidl",
+            "model": "Livarno Lux switch and dimming light remote control",
+            "model_id": "FB20-002",
+            "battery_type": "CR2450"
         }
     ]
 }
