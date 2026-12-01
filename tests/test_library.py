@@ -242,7 +242,7 @@ async def test_invalid_entries_skipped(
         pytest.param("AAA", False, id="aaa"),
     ],
 )
-def test_is_rechargeable(battery_type: str, expected: bool) -> None:
+def test_is_non_replaceable(battery_type: str, expected: bool) -> None:
     """Test devices without a user replaceable battery are identified."""
     details = DeviceBatteryDetails(
         manufacturer="Test",
@@ -253,4 +253,4 @@ def test_is_rechargeable(battery_type: str, expected: bool) -> None:
         battery_quantity=1,
     )
 
-    assert details.is_rechargeable is expected
+    assert details.is_non_replaceable is expected

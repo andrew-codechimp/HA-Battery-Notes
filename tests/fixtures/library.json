@@ -104,6 +104,11 @@
     },
     {
       "manufacturer": "Test Manufacturer",
+      "model": "Sealed sensor",
+      "battery_type": "Irreplaceable"
+    },
+    {
+      "manufacturer": "Test Manufacturer",
       "model": "Prefix",
       "model_match_method": "startswith",
       "battery_type": "AA"

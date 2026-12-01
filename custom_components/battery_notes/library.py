@@ -413,7 +413,7 @@ class DeviceBatteryDetails(NamedTuple):
         return self.battery_type.casefold() == "manual".casefold()
 
     @property
-    def is_rechargeable(self) -> bool:
+    def is_non_replaceable(self) -> bool:
         """Return whether the device has no user replaceable battery."""
         return self.battery_type.casefold() in NON_REPLACEABLE_BATTERY_TYPES
 

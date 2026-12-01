@@ -236,6 +236,18 @@ async def test_device_not_discovered(
         ),
         pytest.param(
             True,
+            ModelInfo("Test Manufacturer", "Sealed sensor", None, None),
+            0,
+            id="irreplaceable-excluded",
+        ),
+        pytest.param(
+            False,
+            ModelInfo("Test Manufacturer", "Sealed sensor", None, None),
+            1,
+            id="irreplaceable-included",
+        ),
+        pytest.param(
+            True,
             ModelInfo("LUMI", "lumi.sensor_magnet.aq2", None, None),
             1,
             id="replaceable-included",

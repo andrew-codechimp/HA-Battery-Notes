@@ -118,7 +118,7 @@ class DiscoveryManager:
 
                 if (
                     self.ha_config.exclude_rechargeable
-                    and device_battery_details.is_rechargeable
+                    and device_battery_details.is_non_replaceable
                 ):
                     _LOGGER.debug(
                         "%s: Battery type %s is excluded, skipping new discovery",

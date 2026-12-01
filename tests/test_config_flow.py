@@ -1,5 +1,7 @@
 """Tests for the Battery Notes config and options flows."""
 
+from copy import deepcopy
+
 import pytest
 from custom_components.battery_notes.config_flow import calc_config_attributes
 from custom_components.battery_notes.const import (
@@ -99,6 +101,31 @@ async def test_options_suggested_values(
     assert {
         key.schema: key.description["suggested_value"] for key in advanced_schema
     } == expected_advanced_options
+
+
+async def test_options_without_exclude_rechargeable(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test options saved before exclude rechargeable existed can be edited."""
+    mock_config_entry.add_to_hass(hass)
+    options = deepcopy(dict(mock_config_entry.options))
+    del options[CONF_ADVANCED_SETTINGS][CONF_EXCLUDE_RECHARGEABLE]
+    hass.config_entries.async_update_entry(mock_config_entry, options=options)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+
+    user_input = result["data_schema"](deepcopy(options))
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=user_input
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert (
+        mock_config_entry.options[CONF_ADVANCED_SETTINGS][CONF_EXCLUDE_RECHARGEABLE]
+        is False
+    )
 
 
 @pytest.mark.parametrize(

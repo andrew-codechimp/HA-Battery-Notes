@@ -186,14 +186,12 @@
                             "enable_autodiscovery": "Rilevamento automatico",
                             "enable_replaced": "Abilita batteria sostituita",
                             "hide_battery_low": "Nascondi batteria bassa",
-                            "exclude_rechargeable": "Escludi ricaricabili",
                             "user_library": "Libreria utente"
                         },
                         "data_description": {
                             "enable_autodiscovery": "Rilevamento automatico dei dispositivi presenti nella libreria.",
                             "enable_replaced": "Abilita il pulsante di sostituzione batteria su ogni Battery Note.",
                             "hide_battery_low": "Nascondi il sensore binario batteria bassa quando una percentuale di batteria è disponibile, evitando duplicazioni nei dashboard generati.",
-                            "exclude_rechargeable": "Non rilevare automaticamente i dispositivi il cui tipo di batteria nella libreria è Rechargeable o Irreplaceable. Le Battery Notes esistenti non vengono modificate.",
                             "user_library": "Se specificata, verrà utilizzata una libreria utente prima di quella principale. Deve avere lo stesso formato della libreria principale e trovarsi in 'config/storage/battery_note'."
                         }
                     }
