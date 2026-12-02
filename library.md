@@ -1,4 +1,4 @@
-## 2405 Devices in library
+## 2406 Devices in library
 
 This file is auto generated, do not modify
 
@@ -163,6 +163,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |_TZE284_nt4pquef                                |TS0601                                                                                        |2× AAA                    |                                                                                      |
 |_TZE284_rccxox8p                                |TS0601                                                                                        |2× AA                     |                                                                                      |
 |_TZE284_rjxqso4a                                |TS0601                                                                                        |2× AA                     |_TZE284_rjxqso4a                                                                      |
+|A89G12C                                         |Arteco                                                                                        |2× AAA                    |                                                                                      |
 |Abode                                           |Bridge                                                                                        |Rechargeable              |                                                                                      |
 |Abode                                           |Contact Sensor                                                                                |CR2450                    |                                                                                      |
 |Abode                                           |KeyFob                                                                                        |CR2032                    |                                                                                      |

@@ -881,6 +881,12 @@
             "battery_quantity": 2
         },
         {
+            "manufacturer": "A89G12C",
+            "model": "Arteco",
+            "battery_type": "AAA",
+            "battery_quantity": 2
+        },
+        {
             "manufacturer": "Abode",
             "model": "Bridge",
             "hw_version": "1.0",
@@ -13975,12 +13981,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "A89G12C",
-            "model": "Arteco",
-            "battery_type": "AAA",
-            "battery_quantity": 2
         }
     ]
 }
