@@ -10722,6 +10722,12 @@
         },
         {
             "manufacturer": "Third Reality, Inc",
+            "model": "3RTHS0224Z",
+            "battery_type": "AAA",
+            "battery_quantity": 2
+        },
+        {
+            "manufacturer": "Third Reality, Inc",
             "model": "3RTHS24BZ",
             "battery_type": "AAA",
             "battery_quantity": 2
@@ -13969,12 +13975,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "Third Reality, Inc",
-            "model": "3RTHS0224Z",
-            "battery_type": "AAA",
-            "battery_quantity": 2
         }
     ]
 }
