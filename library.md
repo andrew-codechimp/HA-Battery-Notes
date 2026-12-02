@@ -1,4 +1,4 @@
-## 2403 Devices in library
+## 2404 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1726,6 +1726,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Sonoff                                          |SNZB-05P                                                                                      |CR2477                    |                                                                                      |
 |Sonoff                                          |SWV                                                                                           |4× AA                     |                                                                                      |
 |SONOFF                                          |SWV                                                                                           |4× AA                     |                                                                                      |
+|SONOFF                                          |SWV-ZFE                                                                                       |4× AA                     |                                                                                      |
 |Sonoff                                          |Temperature and humidity sensor                                                               |CR2450                    |SNZB-02                                                                               |
 |SONOFF                                          |Temperature and humidity sensor                                                               |2× AAA                    |SNZB-02B                                                                              |
 |SONOFF                                          |Temperature and humidity sensor                                                               |CR2477                    |SNZB-02M                                                                              |
