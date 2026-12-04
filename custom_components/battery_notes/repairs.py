@@ -5,10 +5,9 @@ from __future__ import annotations
 import logging
 from typing import cast
 
-import voluptuous as vol
+import probatio
 
-from homeassistant import data_entry_flow
-from homeassistant.components.repairs import RepairsFlow
+from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import CONF_DEVICE_ID
 from homeassistant.core import HomeAssistant
@@ -42,14 +41,14 @@ class MissingDeviceRepairFlow(RepairsFlow):
     async def async_step_init(
         self,
         user_input: dict[str, str] | None = None,  # noqa: ARG002
-    ) -> data_entry_flow.FlowResult:
+    ) -> RepairsFlowResult:
         """Handle the first step of a fix flow."""
 
         return await self.async_step_confirm()
 
     async def async_step_confirm(
         self, user_input: dict[str, str] | None = None
-    ) -> data_entry_flow.FlowResult:
+    ) -> RepairsFlowResult:
         """Check the source before showing the form or removing the note."""
         entry = self.hass.config_entries.async_get_entry(self.entry_id)
         if (
@@ -83,7 +82,7 @@ class MissingDeviceRepairFlow(RepairsFlow):
 
         return self.async_show_form(
             step_id="confirm",
-            data_schema=vol.Schema({}),
+            data_schema=probatio.Schema({}),
             description_placeholders=description_placeholders,
         )
 
@@ -99,13 +98,13 @@ class CompositeDeviceIdRepairFlow(RepairsFlow):
     async def async_step_init(
         self,
         user_input: dict[str, str] | None = None,  # noqa: ARG002
-    ) -> data_entry_flow.FlowResult:
+    ) -> RepairsFlowResult:
         """Handle the first step of the fix flow."""
         return await self.async_step_select_device()
 
     async def async_step_select_device(
         self, user_input: dict[str, str] | None = None
-    ) -> data_entry_flow.FlowResult:
+    ) -> RepairsFlowResult:
         """Handle the device selection step."""
 
         errors: dict[str, str] = {}
@@ -121,7 +120,7 @@ class CompositeDeviceIdRepairFlow(RepairsFlow):
                     self._entry, self._subentry.subentry_id
                 )
                 store.async_delete_device(old_device_id)
-                return self.async_abort(reason="entry_removed")  # type: ignore[no-any-return]
+                return self.async_abort(reason="entry_removed")
 
             if device_registry.async_get(device_id) is None:
                 errors["base"] = "invalid_device"
@@ -149,9 +148,9 @@ class CompositeDeviceIdRepairFlow(RepairsFlow):
         old_device_id = self._subentry.data[CONF_DEVICE_ID]
         return self.async_show_form(
             step_id="select_device",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_DEVICE_ID,
                         description={"suggested_value": old_device_id},
                     ): DeviceSelector(),

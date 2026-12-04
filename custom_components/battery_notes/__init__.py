@@ -12,7 +12,7 @@ from copy import copy
 from datetime import datetime
 from types import MappingProxyType
 
-import voluptuous as vol
+import probatio
 from awesomeversion.awesomeversion import AwesomeVersion
 
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntry, ConfigSubentry
@@ -86,23 +86,25 @@ from .store import async_get_registry
 _LOGGER = logging.getLogger(__name__)
 
 DISCOVERY_DELAY = 10
-CONFIG_SCHEMA = vol.Schema(
+CONFIG_SCHEMA = probatio.Schema(
     {
-        DOMAIN: vol.All(
-            vol.Schema(
+        DOMAIN: probatio.All(
+            probatio.Schema(
                 {
-                    vol.Optional(CONF_ENABLE_AUTODISCOVERY, default=True): cv.boolean,
-                    vol.Optional(CONF_USER_LIBRARY, default=""): cv.string,
-                    vol.Optional(CONF_SHOW_ALL_DEVICES, default=False): cv.boolean,
-                    vol.Optional(CONF_ENABLE_REPLACED, default=True): cv.boolean,
-                    vol.Optional(CONF_HIDE_BATTERY, default=False): cv.boolean,
-                    vol.Optional(CONF_HIDE_BATTERY_LOW, default=False): cv.boolean,
-                    vol.Optional(CONF_ROUND_BATTERY, default=False): cv.boolean,
-                    vol.Optional(
+                    probatio.Optional(
+                        CONF_ENABLE_AUTODISCOVERY, default=True
+                    ): cv.boolean,
+                    probatio.Optional(CONF_USER_LIBRARY, default=""): cv.string,
+                    probatio.Optional(CONF_SHOW_ALL_DEVICES, default=False): cv.boolean,
+                    probatio.Optional(CONF_ENABLE_REPLACED, default=True): cv.boolean,
+                    probatio.Optional(CONF_HIDE_BATTERY, default=False): cv.boolean,
+                    probatio.Optional(CONF_HIDE_BATTERY_LOW, default=False): cv.boolean,
+                    probatio.Optional(CONF_ROUND_BATTERY, default=False): cv.boolean,
+                    probatio.Optional(
                         CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
                         default=DEFAULT_BATTERY_LOW_THRESHOLD,
                     ): cv.positive_int,
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD,
                         default=DEFAULT_BATTERY_INCREASE_THRESHOLD,
                     ): cv.positive_int,
@@ -110,7 +112,7 @@ CONFIG_SCHEMA = vol.Schema(
             ),
         ),
     },
-    extra=vol.ALLOW_EXTRA,
+    extra=probatio.ALLOW_EXTRA,
 )
 
 

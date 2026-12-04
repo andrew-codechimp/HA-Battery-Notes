@@ -15,7 +15,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3",
 ]
-requires-python = "==3.14.2"
+requires-python = "==3.14.5"
 dependencies = [] # Use dev for all dependencies
 
 [project.urls]
@@ -27,9 +27,9 @@ Changelog = "https://github.com/andrew-codechimp/HA-Battery-Notes/releases"
 
 [dependency-groups]
 dev = [
-    "homeassistant==2026.9.0",
+    "homeassistant==2026.10.0",
     "mypy==2.4.0",
-    "pytest-homeassistant-custom-component==0.13.363", # Keep aligned with HA 2026.9.0's dependency pins.
+    "pytest-homeassistant-custom-component==0.13.371", # Keep aligned with HA 2026.10.0's dependency pins.
     "ruff",
     "zensical",
 ]
@@ -152,7 +152,6 @@ combine-as-imports = true
 "homeassistant.helpers.device_registry" = "dr"
 "homeassistant.helpers.entity_registry" = "er"
 "homeassistant.helpers.issue_registry" = "ir"
-voluptuous = "vol"
 
 [tool.mypy]
 # Specify the target platform details in config, so your developers are

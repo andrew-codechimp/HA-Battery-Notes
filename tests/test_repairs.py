@@ -179,7 +179,7 @@ async def test_composite_entity_note_uses_current_device(
 ) -> None:
     """Test entity notes follow a split source device without losing history."""
     split_device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=next(iter(battery_note_device.config_entries)),
+        config_entry_id=battery_note_device.config_entry_id,
         identifiers={("test", "split-door-sensor")},
         name="Door sensor",
     )
@@ -244,7 +244,7 @@ async def test_composite_device_repair(
     issue_id = composite_device_issue_id(subentry.subentry_id)
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
     split_device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=next(iter(battery_note_device.config_entries)),
+        config_entry_id=battery_note_device.config_entry_id,
         identifiers={("test", "split-door-sensor")},
         name="Door sensor",
     )
