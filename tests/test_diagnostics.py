@@ -167,7 +167,7 @@ async def test_entity_device_takes_precedence(
 ) -> None:
     """Test an entity's current device takes precedence over the saved device ID."""
     device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=next(iter(battery_note_device.config_entries)),
+        config_entry_id=battery_note_device.config_entry_id,
         identifiers={("test", "replacement-device")},
         name="Replacement door sensor",
         manufacturer="Replacement Manufacturer",

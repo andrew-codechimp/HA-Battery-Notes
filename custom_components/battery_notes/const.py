@@ -3,14 +3,14 @@
 from logging import Logger, getLogger
 from typing import Final
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.const import Platform
 from homeassistant.helpers import config_validation as cv
 
 LOGGER: Logger = getLogger(__package__)
 
-MIN_HA_VERSION = "2026.9.0"
+MIN_HA_VERSION = "2026.10.0"
 
 DOMAIN = "battery_notes"
 NAME = "Battery Notes"
@@ -20,7 +20,7 @@ LAST_REPORTED_LEVEL = "battery_last_reported_level"
 
 DEFAULT_BATTERY_LOW_THRESHOLD = 10
 DEFAULT_BATTERY_INCREASE_THRESHOLD = 25
-STATE_WRITE_INTERVAL_SECONDS = 60 * 60  # 1 hour
+STATE_WRITE_INTERVAL_SECONDS = 3600  # 1 hour
 DEFAULT_LIBRARY_URL = "https://battery-notes-data.codechimp.org/library.json"
 FALLBACK_LIBRARY_URL = "https://raw.githubusercontent.com/andrew-codechimp/HA-Battery-Notes/main/library/library.json"  # pylint: disable=line-too-long
 
@@ -98,34 +98,34 @@ WINDOW_SIZE_UNIT_TIME = 2
 
 ISSUE_DEPRECATED_YAML = "deprecated_yaml"
 
-SERVICE_BATTERY_REPLACED_SCHEMA = vol.All(
-    vol.Schema(
+SERVICE_BATTERY_REPLACED_SCHEMA = probatio.All(
+    probatio.Schema(
         {
-            vol.Optional(ATTR_DEVICE_ID): cv.string,
-            vol.Optional(ATTR_SOURCE_ENTITY_ID): cv.string,
-            vol.Optional(SERVICE_DATA_DATE_TIME_REPLACED): cv.datetime,
+            probatio.Optional(ATTR_DEVICE_ID): cv.string,
+            probatio.Optional(ATTR_SOURCE_ENTITY_ID): cv.string,
+            probatio.Optional(SERVICE_DATA_DATE_TIME_REPLACED): cv.datetime,
         }
     ),
     cv.has_at_least_one_key(ATTR_DEVICE_ID, ATTR_SOURCE_ENTITY_ID),
 )
 
-SERVICE_CHECK_BATTERY_LAST_REPLACED_SCHEMA = vol.Schema(
+SERVICE_CHECK_BATTERY_LAST_REPLACED_SCHEMA = probatio.Schema(
     {
-        vol.Required(SERVICE_DATA_DAYS_LAST_REPLACED): cv.positive_int,
-        vol.Optional(SERVICE_DATA_RAISE_EVENTS, default=True): cv.boolean,
+        probatio.Required(SERVICE_DATA_DAYS_LAST_REPLACED): cv.positive_int,
+        probatio.Optional(SERVICE_DATA_RAISE_EVENTS, default=True): cv.boolean,
     }
 )
 
-SERVICE_CHECK_BATTERY_LAST_REPORTED_SCHEMA = vol.Schema(
+SERVICE_CHECK_BATTERY_LAST_REPORTED_SCHEMA = probatio.Schema(
     {
-        vol.Required(SERVICE_DATA_DAYS_LAST_REPORTED): cv.positive_int,
-        vol.Optional(SERVICE_DATA_RAISE_EVENTS, default=True): cv.boolean,
+        probatio.Required(SERVICE_DATA_DAYS_LAST_REPORTED): cv.positive_int,
+        probatio.Optional(SERVICE_DATA_RAISE_EVENTS, default=True): cv.boolean,
     }
 )
 
-SERVICE_CHECK_BATTERY_LOW_SCHEMA = vol.Schema(
+SERVICE_CHECK_BATTERY_LOW_SCHEMA = probatio.Schema(
     {
-        vol.Optional(SERVICE_DATA_RAISE_EVENTS, default=True): cv.boolean,
+        probatio.Optional(SERVICE_DATA_RAISE_EVENTS, default=True): cv.boolean,
     }
 )
 

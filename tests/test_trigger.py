@@ -4,8 +4,8 @@ from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, Mock
 
+import probatio
 import pytest
-import voluptuous as vol
 from custom_components.battery_notes.const import (
     ATTR_BATTERY_LEVEL,
     ATTR_BATTERY_LOW,
@@ -496,7 +496,7 @@ async def test_recovery_transitions_payload_and_cleanup(
 )
 async def test_invalid_low_config(hass: HomeAssistant, config: dict[str, Any]) -> None:
     """Test invalid low battery reminder options are rejected."""
-    with pytest.raises(vol.Invalid):
+    with pytest.raises(probatio.Invalid):
         await async_validate_trigger_config(
             hass, [{"platform": LOW_TRIGGER_KEY, **config}]
         )
@@ -557,7 +557,7 @@ async def test_invalid_config(
     hass: HomeAssistant, config: dict[str, Any], trigger_key: str
 ) -> None:
     """Test invalid option configurations are rejected."""
-    with pytest.raises(vol.Invalid):
+    with pytest.raises(probatio.Invalid):
         await async_validate_trigger_config(hass, [{"platform": trigger_key, **config}])
 
 
@@ -610,7 +610,7 @@ async def test_targets_rejected(
     hass: HomeAssistant, trigger_key: str, target: dict[str, str]
 ) -> None:
     """Test targets are rejected instead of silently triggering for all notes."""
-    with pytest.raises(vol.Invalid, match=r"not a valid option.*target"):
+    with pytest.raises(probatio.Invalid, match=r"not a valid option.*target"):
         await async_validate_trigger_config(
             hass, [{"platform": trigger_key, "target": target}]
         )

@@ -7,7 +7,7 @@ from asyncio import Handle
 from collections.abc import Callable
 from typing import Any
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.core import (
     Event,
@@ -105,7 +105,7 @@ class _TemplateAttribute:
 
         try:
             validated = self.validator(result)
-        except vol.Invalid as ex:
+        except probatio.Invalid as ex:
             _LOGGER.error(
                 (
                     "Error validating template result '%s' "

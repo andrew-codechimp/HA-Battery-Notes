@@ -382,7 +382,7 @@ async def test_source_template_device_reassociation(  # noqa: PLR0913
 ) -> None:
     """Follow the source entity's current device instead of the saved device ID."""
     other_device = device_registry.async_get_or_create(
-        config_entry_id=next(iter(battery_note_device.config_entries)),
+        config_entry_id=battery_note_device.config_entry_id,
         identifiers={("test", "other-device")},
     )
     for device, value in ((battery_note_device, "3"), (other_device, "2.4")):

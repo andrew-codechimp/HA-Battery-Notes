@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
 
-import voluptuous as vol
+import probatio
 
 import homeassistant.helpers.device_registry as dr
 import homeassistant.helpers.entity_registry as er
@@ -73,33 +73,37 @@ DOCUMENTATION_URL = "https://andrew-codechimp.github.io/HA-Battery-Notes/"
 
 CONFIG_VERSION = 5
 
-OPTIONS_SCHEMA = vol.Schema(
+OPTIONS_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_SHOW_ALL_DEVICES): selector.BooleanSelector(),
-        vol.Required(CONF_HIDE_BATTERY): selector.BooleanSelector(),
-        vol.Required(CONF_ROUND_BATTERY): selector.BooleanSelector(),
-        vol.Required(CONF_DEFAULT_BATTERY_LOW_THRESHOLD): selector.NumberSelector(
+        probatio.Required(CONF_SHOW_ALL_DEVICES): selector.BooleanSelector(),
+        probatio.Required(CONF_HIDE_BATTERY): selector.BooleanSelector(),
+        probatio.Required(CONF_ROUND_BATTERY): selector.BooleanSelector(),
+        probatio.Required(CONF_DEFAULT_BATTERY_LOW_THRESHOLD): selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0, max=99, mode=selector.NumberSelectorMode.BOX
             ),
         ),
-        vol.Required(CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD): selector.NumberSelector(
+        probatio.Required(
+            CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD
+        ): selector.NumberSelector(
             selector.NumberSelectorConfig(
                 min=0, max=99, mode=selector.NumberSelectorMode.BOX
             ),
         ),
-        vol.Required(
+        probatio.Required(
             CONF_AUTO_REPLACE_BATTERY, default=False
         ): selector.BooleanSelector(),
-        vol.Required(CONF_ADVANCED_SETTINGS): section(
-            vol.Schema(
+        probatio.Required(CONF_ADVANCED_SETTINGS): section(
+            probatio.Schema(
                 {
-                    vol.Required(CONF_ENABLE_AUTODISCOVERY): selector.BooleanSelector(),
-                    vol.Required(CONF_ENABLE_REPLACED): selector.BooleanSelector(),
-                    vol.Required(
+                    probatio.Required(
+                        CONF_ENABLE_AUTODISCOVERY
+                    ): selector.BooleanSelector(),
+                    probatio.Required(CONF_ENABLE_REPLACED): selector.BooleanSelector(),
+                    probatio.Required(
                         CONF_HIDE_BATTERY_LOW, default=False
                     ): selector.BooleanSelector(),
-                    vol.Optional(CONF_USER_LIBRARY): selector.TextSelector(),
+                    probatio.Optional(CONF_USER_LIBRARY): selector.TextSelector(),
                 }
             ),
             {"collapsed": True},
@@ -107,10 +111,10 @@ OPTIONS_SCHEMA = vol.Schema(
     }
 )
 
-DEVICE_SCHEMA_ALL = vol.Schema(
+DEVICE_SCHEMA_ALL = probatio.Schema(
     {
-        vol.Required(CONF_DEVICE_ID): selector.DeviceSelector(),
-        vol.Optional(CONF_NAME): selector.TextSelector(
+        probatio.Required(CONF_DEVICE_ID): selector.DeviceSelector(),
+        probatio.Optional(CONF_NAME): selector.TextSelector(
             selector.TextSelectorConfig(
                 type=selector.TextSelectorType.TEXT, autocomplete="off"
             ),
@@ -118,9 +122,9 @@ DEVICE_SCHEMA_ALL = vol.Schema(
     }
 )
 
-DEVICE_SCHEMA = vol.Schema(
+DEVICE_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_DEVICE_ID): selector.DeviceSelector(
+        probatio.Required(CONF_DEVICE_ID): selector.DeviceSelector(
             config=selector.DeviceSelectorConfig(
                 entity=[
                     selector.EntityFilterSelectorConfig(
@@ -134,7 +138,7 @@ DEVICE_SCHEMA = vol.Schema(
                 ]
             )
         ),
-        vol.Optional(CONF_NAME): selector.TextSelector(
+        probatio.Optional(CONF_NAME): selector.TextSelector(
             selector.TextSelectorConfig(
                 type=selector.TextSelectorType.TEXT, autocomplete="off"
             ),
@@ -142,10 +146,10 @@ DEVICE_SCHEMA = vol.Schema(
     }
 )
 
-ENTITY_SCHEMA_ALL = vol.Schema(
+ENTITY_SCHEMA_ALL = probatio.Schema(
     {
-        vol.Required(CONF_SOURCE_ENTITY_ID): selector.EntitySelector(),
-        vol.Optional(CONF_NAME): selector.TextSelector(
+        probatio.Required(CONF_SOURCE_ENTITY_ID): selector.EntitySelector(),
+        probatio.Optional(CONF_NAME): selector.TextSelector(
             selector.TextSelectorConfig(
                 type=selector.TextSelectorType.TEXT, autocomplete="off"
             ),
@@ -153,15 +157,15 @@ ENTITY_SCHEMA_ALL = vol.Schema(
     }
 )
 
-ENTITY_SCHEMA = vol.Schema(
+ENTITY_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_SOURCE_ENTITY_ID): selector.EntitySelector(
+        probatio.Required(CONF_SOURCE_ENTITY_ID): selector.EntitySelector(
             selector.EntitySelectorConfig(
                 domain=[Platform.SENSOR, Platform.BINARY_SENSOR],
                 device_class=SensorDeviceClass.BATTERY,
             )
         ),
-        vol.Optional(CONF_NAME): selector.TextSelector(
+        probatio.Optional(CONF_NAME): selector.TextSelector(
             selector.TextSelectorConfig(
                 type=selector.TextSelectorType.TEXT, autocomplete="off"
             ),
@@ -304,12 +308,12 @@ def _apply_battery_details(
 
 def _battery_schema(
     defaults: Mapping[str, Any] | None, include_name: bool = False
-) -> vol.Schema:
+) -> probatio.Schema:
     """Return the battery form, with defaults or for use with suggested values."""
 
     def key(
-        marker: type[vol.Required | vol.Optional], name: str, *, default: Any
-    ) -> vol.Marker:
+        marker: type[probatio.Required | probatio.Optional], name: str, *, default: Any
+    ) -> probatio.Marker:
         if defaults is None:
             return marker(name)
         return marker(name, default=default)
@@ -318,9 +322,9 @@ def _battery_schema(
     text = selector.TextSelector(
         selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
     )
-    fields: dict[vol.Marker, Any] = {}
+    fields: dict[probatio.Marker, Any] = {}
     if include_name:
-        fields[vol.Optional(CONF_NAME)] = selector.TextSelector(
+        fields[probatio.Optional(CONF_NAME)] = selector.TextSelector(
             selector.TextSelectorConfig(
                 type=selector.TextSelectorType.TEXT, autocomplete="off"
             ),
@@ -329,44 +333,46 @@ def _battery_schema(
     fields.update(
         {
             key(
-                vol.Required, CONF_BATTERY_TYPE, default=data.get(CONF_BATTERY_TYPE)
+                probatio.Required,
+                CONF_BATTERY_TYPE,
+                default=data.get(CONF_BATTERY_TYPE),
             ): text,
             key(
-                vol.Required,
+                probatio.Required,
                 CONF_BATTERY_QUANTITY,
                 default=int(data.get(CONF_BATTERY_QUANTITY, 1)),
             ): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=1, max=100, mode=number_box),
             ),
-            key(vol.Optional, CONF_NOTE, default=data.get(CONF_NOTE, "")): text,
+            key(probatio.Optional, CONF_NOTE, default=data.get(CONF_NOTE, "")): text,
             key(
-                vol.Required,
+                probatio.Required,
                 CONF_BATTERY_LOW_THRESHOLD,
                 default=int(data.get(CONF_BATTERY_LOW_THRESHOLD, 0)),
             ): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=0, max=99, mode=number_box),
             ),
             key(
-                vol.Required,
+                probatio.Required,
                 CONF_BATTERY_INCREASE_THRESHOLD,
                 default=int(data.get(CONF_BATTERY_INCREASE_THRESHOLD, 0)),
             ): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=0, max=99, mode=number_box),
             ),
-            vol.Required(CONF_ADVANCED_SETTINGS): section(
-                vol.Schema(
+            probatio.Required(CONF_ADVANCED_SETTINGS): section(
+                probatio.Schema(
                     {
-                        vol.Optional(
+                        probatio.Optional(
                             CONF_BATTERY_PERCENTAGE_TEMPLATE
                         ): selector.TemplateSelector(),
-                        vol.Optional(
+                        probatio.Optional(
                             CONF_BATTERY_LOW_TEMPLATE
                         ): selector.TemplateSelector(),
                         key(
-                            vol.Optional, CONF_RETAIN_STATE, default=False
+                            probatio.Optional, CONF_RETAIN_STATE, default=False
                         ): selector.BooleanSelector(),
                         key(
-                            vol.Optional, CONF_FILTER_OUTLIERS, default=False
+                            probatio.Optional, CONF_FILTER_OUTLIERS, default=False
                         ): selector.BooleanSelector(),
                     }
                 ),
@@ -374,7 +380,7 @@ def _battery_schema(
             ),
         }
     )
-    return vol.Schema(fields)
+    return probatio.Schema(fields)
 
 
 def _apply_battery_input(data: dict[str, Any], user_input: dict[str, Any]) -> None:

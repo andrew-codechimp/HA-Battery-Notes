@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import cast, override
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.const import CONF_OPTIONS
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
@@ -26,16 +26,16 @@ from .const import (
 
 CONF_EVENT_TYPES = "event_types"
 
-BATTERY_NOTES_TRIGGER_SCHEMA = vol.Schema(
+BATTERY_NOTES_TRIGGER_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_OPTIONS, default={}): {},
+        probatio.Required(CONF_OPTIONS, default={}): {},
     }
 )
 
-BATTERY_BECAME_LOW_TRIGGER_SCHEMA = vol.Schema(
+BATTERY_BECAME_LOW_TRIGGER_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_OPTIONS, default={}): {
-            vol.Required(CONF_EVENT_TYPES, default="all"): vol.In(
+        probatio.Required(CONF_OPTIONS, default={}): {
+            probatio.Required(CONF_EVENT_TYPES, default="all"): probatio.In(
                 [
                     "all",
                     "low_state_transitions",

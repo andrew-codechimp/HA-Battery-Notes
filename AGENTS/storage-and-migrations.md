@@ -34,7 +34,7 @@ directory under `.storage/battery_notes/`.
 - Config migrations must preserve entity ownership, subentry associations, unique
   IDs, and supported user registry settings. Keep ignored entries and unsupported
   future config versions in mind.
-- The minimum supported HA version is 2026.9. Use its typed device-registry APIs
+- The minimum supported HA version is 2026.10. Use its typed device-registry APIs
   directly and reuse `common.py` helpers for composite devices and related IDs.
   Exclude composite devices when attaching entities; child devices remain valid
   attachment targets but are skipped during library discovery.
