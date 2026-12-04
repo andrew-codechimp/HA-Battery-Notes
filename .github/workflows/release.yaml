@@ -12,7 +12,12 @@ jobs:
     name: "Release"
     runs-on: "ubuntu-latest"
     permissions:
+      # Upload the zip as a release asset.
       contents: write
+      # Sign the provenance statement and record it against the repository.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - name: "Checkout the repository"
         uses: "actions/checkout@v7"
@@ -28,6 +33,11 @@ jobs:
         run: |
           cd "${{ github.workspace }}/custom_components/battery_notes"
           zip battery_notes.zip -r ./
+
+      - name: "Attest build provenance"
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ github.workspace }}/custom_components/battery_notes/battery_notes.zip
 
       - name: "Upload the ZIP file to the release"
         uses: softprops/action-gh-release@v3.0.5
