@@ -5462,6 +5462,12 @@
         },
         {
             "manufacturer": "HOBEIAN",
+            "model": "Luminance motion sensor",
+            "model_id": "ZG-204ZL",
+            "battery_type": "CR2450"
+        },
+        {
+            "manufacturer": "HOBEIAN",
             "model": "Millimeter wave motion detection",
             "model_id": "ZG-204ZV",
             "hw_version": "1",
@@ -13981,12 +13987,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "HOBEIAN",
-            "model": "Luminance motion sensor",
-            "model_id": "ZG-204ZL",
-            "battery_type": "CR2450"
         }
     ]
 }
