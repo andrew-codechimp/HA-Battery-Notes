@@ -48,8 +48,8 @@ regular reminders, schedule that action in a separate automation.
 | `trigger.battery_quantity`           | `int`                     | The battery quantity.                                                                                                                                     |
 | `trigger.note`                       | `string`                  | The note added in the battery note configuration.                                                                                                         |
 | `trigger.battery_low`                | `bool`                    | Always true for this trigger.                                                                                                                             |
-| `trigger.battery_low_threshold`      | `int`                     | The effective battery low threshold, including the global fallback.                                                                                       |
-| `trigger.battery_increase_threshold` | `int`                     | The effective battery increase threshold, including the global fallback.                                                                                  |
+| `trigger.battery_low_threshold`      | `int`                     | The effective individual, group, or global battery low threshold.                                                                                         |
+| `trigger.battery_increase_threshold` | `int`                     | The effective individual, group, or global battery increase threshold.                                                                                    |
 | `trigger.battery_level`              | `int`, `float`, or `null` | The current battery percentage; nominally 0 for binary or low-template transitions. Reminders can contain null if no percentage is available.             |
 | `trigger.previous_battery_level`     | `int`, `float`, or `null` | The previous battery percentage; nominally 100 for binary or low-template transitions. Reminders can contain null if no previous percentage is available. |
 | `trigger.battery_last_replaced`      | `datetime` or `null`      | The recorded replacement date, or null if no replacement has been recorded.                                                                               |
@@ -95,8 +95,8 @@ trigger when their low state becomes false.
 | `trigger.battery_quantity`           | `int`                | The battery quantity.                                                                      |
 | `trigger.note`                       | `string`             | The note added in the battery note configuration.                                          |
 | `trigger.battery_low`                | `bool`               | Always false for this trigger.                                                             |
-| `trigger.battery_low_threshold`      | `int`                | The effective battery low threshold, including the global fallback.                        |
-| `trigger.battery_increase_threshold` | `int`                | The effective battery increase threshold, including the global fallback.                   |
+| `trigger.battery_low_threshold`      | `int`                | The effective individual, group, or global battery low threshold.                          |
+| `trigger.battery_increase_threshold` | `int`                | The effective individual, group, or global battery increase threshold.                     |
 | `trigger.battery_level`              | `int` or `float`     | The current battery percentage; nominally 100 for binary or low-template transitions.      |
 | `trigger.previous_battery_level`     | `int` or `float`     | The previous battery percentage; nominally 0 for binary or low-template transitions.       |
 | `trigger.battery_last_replaced`      | `datetime` or `null` | The recorded replacement date, or null if no replacement has been recorded.                |
@@ -231,8 +231,8 @@ The **Battery has increased** trigger listens to the
 [Battery Increased event](./events.md#battery-increased). For percentage sources,
 it fires when the new level is at least the previous level plus the battery
 note's effective increase threshold. The global default is 25 percentage points;
-a per-note threshold of 0 uses the global setting. The trigger does not set a
-separate threshold.
+a per-note threshold of 0 uses the assigned group's value, or the global setting
+when no group value is configured. The trigger does not set a separate threshold.
 
 Binary battery sources and low battery templates also raise an increased event
 when their low state becomes healthy, with nominal levels of 100 and 0 for the
@@ -253,8 +253,8 @@ current and previous levels.
 | `trigger.battery_quantity`           | `int`                | The battery quantity.                                                                                            |
 | `trigger.note`                       | `string`             | The note added in the battery note configuration.                                                                |
 | `trigger.battery_low`                | `bool`               | Whether the battery is currently low. A percentage increase can still leave the battery below its low threshold. |
-| `trigger.battery_low_threshold`      | `int`                | The effective battery low threshold, including the global fallback.                                              |
-| `trigger.battery_increase_threshold` | `int`                | The effective battery increase threshold, including the global fallback.                                         |
+| `trigger.battery_low_threshold`      | `int`                | The effective individual, group, or global battery low threshold.                                                |
+| `trigger.battery_increase_threshold` | `int`                | The effective individual, group, or global battery increase threshold.                                           |
 | `trigger.battery_level`              | `int` or `float`     | The current battery percentage; nominally 100 for binary or low-template recovery.                               |
 | `trigger.previous_battery_level`     | `int` or `float`     | The previous battery percentage; nominally 0 for binary or low-template recovery.                                |
 | `trigger.battery_last_replaced`      | `datetime` or `null` | The recorded replacement date, or null if no replacement has been recorded.                                      |

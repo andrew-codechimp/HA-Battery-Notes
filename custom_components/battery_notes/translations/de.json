@@ -165,6 +165,14 @@
     "options": {
         "step": {
             "init": {
+                "menu_options": {
+                    "settings": "Integrationseinstellungen",
+                    "threshold_groups": "Schwellwertgruppen verwalten",
+                    "bulk_update": "Batterie-Schwellwerte gesammelt ändern"
+                },
+                "title": "Battery-Notes-Einstellungen"
+            },
+            "settings": {
                 "data": {
                     "show_all_devices": "Alle Geräte zeigen",
                     "hide_battery": "Batterie verbergen",
@@ -177,9 +185,9 @@
                     "show_all_devices": "Alle Geräte in der Geräte-Auswahlliste zeigen, ansonsten nur solche mit Batterien anzeigen.",
                     "hide_battery": "Standard-Batterie-Entität beim Hinzufügen von Batterie+ verbergen.",
                     "round_battery": "Batterie+ auf ganze Prozent runden.",
-                    "default_battery_low_threshold": "Der Standardschwellenwert, bei dem die battery_low-Entität auf wahr gesetzt wird und das battery_notes_battery_threshold-Ereignis ausgelöst wird, wenn die Batterie unter diesem Schwellenwert liegt. Kann in der Gerätekonfiguration pro Gerät überschrieben werden.",
-                    "battery_increase_threshold": "Der Schwellenwert, an dem das Ereignis Battery_notes_battery_increased ausgelöst wird. Verwende dieses Ereignis für Batterieersatzautomationen. Der Schwellenwert ist der Unterschied in der Steigerung zwischen dem vorigen und dem aktuellen Akkustand.",
-                    "auto_replace_battery": "Die Batterie wird automatisch als ersetzt markiert, wenn der Anstieg des Batteriestands den Schwellenwert überschreitet. Ist für das Gerät ein eigener Schwellenwert für den Anstieg festgelegt, gilt dieser anstelle des globalen Werts. Die Ereignisse battery_notes_battery_increased und battery_notes_battery_replaced werden weiterhin ausgelöst, damit du weitere Aktionen über Automatisierungen ausführen kannst."
+                    "default_battery_low_threshold": "Fallback, wenn weder für die Batterie-Notiz noch für ihre Gruppe ein Schwellwert festgelegt ist. Die battery_low-Entität wird aktiviert und das battery_notes_battery_threshold-Ereignis ausgelöst, wenn der Batteriestand darunter liegt.",
+                    "battery_increase_threshold": "Standard-Schwellwert für das Ereignis battery_notes_battery_increased, wenn weder für die Batterie-Notiz noch für ihre Gruppe ein eigener Wert festgelegt ist. Der Schwellwert entspricht der Differenz zwischen vorherigem und aktuellem Batteriestand.",
+                    "auto_replace_battery": "Die Batterie wird automatisch als ersetzt markiert, wenn der Anstieg den individuellen Schwellwert, den Gruppenwert oder den globalen Standard überschreitet. Die Ereignisse battery_notes_battery_increased und battery_notes_battery_replaced werden weiterhin ausgelöst, damit du weitere Aktionen über Automatisierungen ausführen kannst."
                 },
                 "sections": {
                     "advanced_settings": {
@@ -197,11 +205,54 @@
                             "user_library": "Wenn angegeben, wird vor der Hauptbibliothek eine Benutzerbibliothek durchsucht. Die Benutzerbibliothek muss im selben Format sein, wie die Hauptbibliothek und in `config/.storage/battery_notes` platziert sein."
                         }
                     }
-                }
+                },
+                "title": "Integrationseinstellungen"
+            },
+            "threshold_groups": {
+                "data": {
+                    "group_id": "Bestehende Gruppe bearbeiten",
+                    "group_name": "Gruppenname",
+                    "group_threshold": "Schwellwert für niedrigen Batteriestand",
+                    "group_increase_threshold": "Schwellwert für Batterieanstieg",
+                    "delete_group": "Ausgewählte Gruppe löschen"
+                },
+                "data_description": {
+                    "group_name": "Bei einer neuen Gruppe erforderlich. Leer lassen, um den bisherigen Namen beizubehalten.",
+                    "group_threshold": "Bei einer neuen Gruppe erforderlich. Leer lassen, um den bisherigen Schwellwert beizubehalten.",
+                    "group_increase_threshold": "0 verwendet den globalen Standard. Wähle eine Gruppe aus und bestätige, um ihre aktuellen Werte zum Bearbeiten anzuzeigen.",
+                    "delete_group": "Beim Löschen werden die Gruppenzuweisungen aller Batterie-Notizen entfernt."
+                },
+                "description": "Für eine neue Gruppe keinen Eintrag auswählen und Namen sowie Schwellwerte eingeben. Wähle eine Gruppe aus und bestätige, um ihre aktuellen Werte vor dem Bearbeiten oder Löschen anzuzeigen.",
+                "title": "Schwellwertgruppen verwalten"
+            },
+            "bulk_update": {
+                "data": {
+                    "subentries": "Batterie-Notizen",
+                    "battery_low_threshold": "Individueller Schwellwert für niedrigen Batteriestand",
+                    "group_action": "Gruppenzuweisung",
+                    "battery_low_threshold_group": "Schwellwertgruppe"
+                },
+                "data_description": {
+                    "subentries": "Wähle eine oder mehrere Batterie-Notizen aus.",
+                    "battery_low_threshold": "Leer lassen, um individuelle Schwellwerte beizubehalten. 0 entfernt den individuellen Wert und verwendet die Gruppe oder den globalen Standard.",
+                    "group_action": "Wähle, ob die Gruppenzuweisung beibehalten, entfernt oder ersetzt werden soll.",
+                    "battery_low_threshold_group": "Wird bei der Gruppenzuweisung „Gruppe zuweisen“ verwendet. Individuelle Schwellwerte haben weiterhin Vorrang."
+                },
+                "title": "Batterie-Schwellwerte gesammelt ändern"
             }
         },
         "error": {
-            "unknown": "Ein unbekannter Fehler ist aufgetreten."
+            "unknown": "Ein unbekannter Fehler ist aufgetreten.",
+            "group_details_required": "Gib einen Gruppennamen, einen Schwellwert für niedrigen Batteriestand von 1 bis 99 und einen Schwellwert für den Batterieanstieg von 0 bis 99 ein.",
+            "duplicate_group_name": "Eine Schwellwertgruppe mit diesem Namen existiert bereits.",
+            "unknown_group": "Die ausgewählte Schwellwertgruppe existiert nicht mehr.",
+            "select_group_to_delete": "Wähle vor dem Löschen eine bestehende Gruppe aus.",
+            "select_battery_notes": "Wähle mindestens eine gültige Batterie-Notiz aus.",
+            "select_threshold_group": "Wähle eine gültige Schwellwertgruppe für die Zuweisung aus.",
+            "choose_bulk_change": "Gib einen Schwellwert ein oder ändere die Gruppenzuweisung."
+        },
+        "abort": {
+            "no_battery_notes": "Es gibt keine Batterie-Notizen zum Ändern."
         }
     },
     "entity": {
@@ -386,6 +437,13 @@
         }
     },
     "selector": {
+        "battery_low_threshold_group_action": {
+            "options": {
+                "__keep__": "Aktuelle Gruppe beibehalten",
+                "__clear__": "Gruppe entfernen",
+                "__assign__": "Gruppe zuweisen"
+            }
+        },
         "battery_low_event_types": {
             "options": {
                 "all": "Alle",

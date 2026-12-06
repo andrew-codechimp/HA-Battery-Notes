@@ -91,6 +91,11 @@ from custom_components.battery_notes.library import Library, ModelInfo
             "CR2032",
             id="contains",
         ),
+        pytest.param(
+            ModelInfo("Test Manufacturer", "Threshold sensor", None, None),
+            "AA",
+            id="model-low-threshold",
+        ),
     ],
 )
 async def test_get_device_battery_details(
@@ -101,6 +106,16 @@ async def test_get_device_battery_details(
 
     assert result is not None
     assert result.battery_type_and_quantity == expected_battery
+
+
+async def test_model_low_threshold(loaded_library: Library) -> None:
+    """Test the model-specific low threshold is propagated with a library match."""
+    result = await loaded_library.get_device_battery_details(
+        ModelInfo("Test Manufacturer", "Threshold sensor", None, None)
+    )
+
+    assert result is not None
+    assert result.battery_low_threshold == 35
 
 
 @pytest.mark.parametrize(
@@ -205,6 +220,12 @@ def library_with_invalid_entries(_mock_library_file: MagicMock) -> None:
                         "battery_type": "AA",
                         "battery_quantity": "2",
                     },
+                    {
+                        "manufacturer": "Mi",
+                        "model": "Z",
+                        "battery_type": "AA",
+                        "battery_low_threshold": 100,
+                    },
                     "not a device",
                 ],
             }
@@ -226,4 +247,4 @@ async def test_invalid_entries_skipped(
     )
     assert details is not None
     assert details.battery_type == "CR2540"
-    assert caplog.text.count("Skipping invalid device") == 5
+    assert caplog.text.count("Skipping invalid device") == 6

@@ -12,10 +12,12 @@
                     "battery_quantity": "Battery quantity",
                     "note": "Note",
                     "battery_low_threshold": "Battery low threshold",
+                    "battery_low_threshold_group": "Battery low-threshold group",
                     "battery_increase_threshold": "Battery increase threshold"
                 },
                 "data_description": {
-                    "battery_low_threshold": "0 will use the global default threshold.",
+                    "battery_low_threshold": "0 uses the assigned group threshold, if any, otherwise the global default. A library-matched model can supply an initial per-note value.",
+                    "battery_low_threshold_group": "Used when the individual threshold is 0. A non-zero individual threshold overrides the group.",
                     "battery_increase_threshold": "The threshold is the difference in increase between previous and current battery level.\n0 will use the global default threshold."
                 },
                 "sections": {
@@ -89,10 +91,12 @@
                         "battery_quantity": "Battery quantity",
                         "note": "Note",
                         "battery_low_threshold": "Battery low threshold",
+                        "battery_low_threshold_group": "Battery low-threshold group",
                         "battery_increase_threshold": "Battery increase threshold"
                     },
                     "data_description": {
-                        "battery_low_threshold": "0 will use the global default threshold.",
+                        "battery_low_threshold": "0 uses the group threshold if assigned, otherwise the global default.",
+                        "battery_low_threshold_group": "A non-zero individual threshold overrides the group threshold.",
                         "battery_increase_threshold": "The threshold is the difference in increase between previous and current battery level.\n0 will use the global default threshold."
                     },
                     "sections": {
@@ -125,11 +129,13 @@
                         "battery_quantity": "Battery quantity",
                         "note": "Note",
                         "battery_low_threshold": "Battery low threshold",
+                        "battery_low_threshold_group": "Battery low-threshold group",
                         "battery_increase_threshold": "Battery increase threshold"
                     },
                     "data_description": {
                         "name": "Leaving blank will take the name from the source device.",
-                        "battery_low_threshold": "0 will use the global default threshold.",
+                        "battery_low_threshold": "0 uses the group threshold if assigned, otherwise the global default.",
+                        "battery_low_threshold_group": "A non-zero individual threshold overrides the group threshold.",
                         "battery_increase_threshold": "The threshold is the difference in increase between previous and current battery level.\n0 will use the global default threshold."
                     },
                     "sections": {
@@ -165,6 +171,14 @@
     "options": {
         "step": {
             "init": {
+                "menu_options": {
+                    "settings": "Integration settings",
+                    "threshold_groups": "Manage threshold groups",
+                    "bulk_update": "Bulk update battery thresholds"
+                },
+                "title": "Battery Notes settings"
+            },
+            "settings": {
                 "data": {
                     "show_all_devices": "Show all devices",
                     "hide_battery": "Hide battery",
@@ -177,7 +191,7 @@
                     "show_all_devices": "Show all devices in the device dropdown, otherwise only those with batteries will be shown.",
                     "hide_battery": "Hide the standard battery when adding Battery+.",
                     "round_battery": "Round Battery+ to whole percentages.",
-                    "default_battery_low_threshold": "The default threshold where a devices battery_low entity is set to true and the battery_notes_battery_threshold event is fired if the battery is below this threshold, can be overriden per device in device configuration.",
+                    "default_battery_low_threshold": "The fallback threshold when a note has no non-zero individual or assigned group threshold. A library-matched model can supply an initial per-note value.",
                     "battery_increase_threshold": "The default threshold where the battery_notes_battery_increased event is fired, use this event for battery replaced automations. The threshold is the difference in increase between previous and current battery level, can be overriden per device in device configuration.",
                     "auto_replace_battery": "Automatically mark the battery as replaced when the battery goes above the increase threshold. If a device has an increase threshold set this will be used instead of the global value. The battery_notes_battery_increased and battery_notes_battery_replaced events will still be raised to allow you to perform other actions via automations."
                 },
@@ -197,11 +211,63 @@
                             "user_library": "If specified then a user library file will be searched prior to the main library, the user library must be in the same format as the library and placed in `config/.storage/battery_notes`."
                         }
                     }
-                }
+                },
+                "title": "Integration settings"
+            },
+            "threshold_groups": {
+                "data": {
+                    "group_id": "Edit existing group",
+                    "group_name": "Group name",
+                    "group_threshold": "Group low threshold",
+                    "group_increase_threshold": "Group battery increase threshold",
+                    "delete_group": "Delete selected group"
+                },
+                "data_description": {
+                    "group_name": "Required for a new group. Leave blank to keep the selected group's name.",
+                    "group_threshold": "Required for a new group. Leave blank to keep the selected group's threshold.",
+                    "group_increase_threshold": "0 uses the integration-wide default. Select a group and submit to load its current values for editing.",
+                    "delete_group": "Deleting a group removes its assignment from all battery notes."
+                },
+                "description": "To create a group, leave the existing group unselected and enter a name and thresholds. Select a group and submit to display its current values before editing or deleting it.",
+                "title": "Manage threshold groups"
+            },
+            "bulk_update": {
+                "data": {
+                    "subentries": "Battery notes",
+                    "battery_low_threshold": "Individual low threshold",
+                    "group_action": "Group assignment",
+                    "battery_low_threshold_group": "Threshold group"
+                },
+                "data_description": {
+                    "subentries": "Select one or more battery notes to update.",
+                    "battery_low_threshold": "Leave empty to keep individual thresholds. 0 removes the override and uses the assigned group or global default.",
+                    "group_action": "Choose whether to keep, clear, or replace the selected notes' group assignment.",
+                    "battery_low_threshold_group": "Used when Group assignment is set to Assign group. The individual threshold still takes precedence."
+                },
+                "title": "Bulk update battery thresholds"
             }
         },
         "error": {
-            "unknown": "Unknown error occurred."
+            "unknown": "Unknown error occurred.",
+            "group_details_required": "Enter a group name, a low threshold from 1 to 99, and an increase threshold from 0 to 99.",
+            "duplicate_group_name": "A threshold group with this name already exists.",
+            "unknown_group": "The selected threshold group no longer exists.",
+            "select_group_to_delete": "Select an existing group before deleting it.",
+            "select_battery_notes": "Select at least one valid battery note.",
+            "select_threshold_group": "Select a valid threshold group to assign.",
+            "choose_bulk_change": "Enter a threshold or choose a group assignment change."
+        },
+        "abort": {
+            "no_battery_notes": "There are no battery notes to update."
+        }
+    },
+    "selector": {
+        "battery_low_threshold_group_action": {
+            "options": {
+                "__keep__": "Keep current group",
+                "__clear__": "Remove group",
+                "__assign__": "Assign group"
+            }
         }
     },
     "entity": {

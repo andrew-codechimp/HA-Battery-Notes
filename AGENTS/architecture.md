@@ -42,9 +42,9 @@ subentries. Do not introduce one parent config entry per device.
 
 | Location | Meaning |
 | --- | --- |
-| `config_entry.options` | Integration-wide options; several live under `advanced_settings` |
+| `config_entry.options` | Integration-wide options, advanced settings, and named battery threshold groups |
 | `config_entry.subentries` | Saved `ConfigSubentry` objects, indexed by `subentry_id` |
-| `subentry.data` | Source IDs, battery metadata, per-note thresholds, and advanced settings |
+| `subentry.data` | Source IDs, battery metadata, per-note thresholds, optional threshold-group ID, and advanced settings |
 | `subentry.title` | User-visible note name; the name is not persisted as a duplicate data field |
 | `config_entry.runtime_data` | `BatteryNotesData` |
 | `runtime_data.domain_config` | Shared `BatteryNotesDomainConfig` |
@@ -95,6 +95,15 @@ Subentry/options changes reload the parent entry. The update listener cleans up
 removed notes and sets `skip_library_download` for subentry changes, resetting it
 in `finally`. Even when the download is skipped, the delayed setup callback
 reloads libraries from disk so changed user-library options take effect.
+
+The options flow manages named low-battery and battery-increase threshold groups
+and one-time bulk updates for selected battery-note subentries. A non-zero
+per-note threshold overrides its assigned group; zero inherits the group
+threshold, then the integration-wide default. Selecting an existing group first
+shows its current values in the edit form. Bulk updates can change selected
+notes' individual low threshold and group assignment. Updating or deleting a
+group reloads the parent entry; deleting a group also removes its assignment
+from its notes.
 
 ## Related guidance
 

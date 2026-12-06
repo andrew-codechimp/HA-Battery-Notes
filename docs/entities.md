@@ -19,9 +19,9 @@ See how to use this entity in the [community contributions](./community.md)
 | `battery_type_and_quantity`              | `string` | The type of batteries with the quantity if more than 1                             |
 | `note`                                   | `string` | The note added within configuration of this battery note                           |
 | `battery_last_replaced`                  | `string` | The date and time the battery was last replaced                                    |
-| `battery_increase_threshold`             | `int`    | The device or global threshold for when the battery is increased                   |
-| `battery_low`                            | `bool`   | An indicator of whether the battery is low based on the device or global threshold |
-| `battery_low_threshold`                  | `int`    | The device or global threshold for when the battery is low                         |
+| `battery_increase_threshold`             | `int`    | The individual, group, or global threshold for when the battery is increased       |
+| `battery_low`                            | `bool`   | An indicator of whether the battery is low based on the individual, group, or global threshold |
+| `battery_low_threshold`                  | `int`    | The individual, group, or global threshold for when the battery is low             |
 | `battery_last_reported`                  | `string` | The datetime when the battery level was last reported                              |
 | `battery_last_reported_level`            | `float`  | The level when the battery was last reported                                       |
 | `device_id`                              | `string` | The device_id of the device                                                        |
@@ -60,15 +60,15 @@ A button to set the battery_last_replaced entity to now.
 
 `binary_sensor.{{device_name}}_battery_plus_low`
 
-A boolean sensor indicating if the battery is low, true when the battery is below the device or global threshold.  
+A boolean sensor indicating if the battery is low, true when the battery is below the individual, group, or global threshold.
 If the device has a battery percentage then this will be automatically created.  
 If the device does not have a battery percentage but does have a battery low boolean that is a battery class then this will be automatically created and listen for changes on the original battery low sensor, raising events when the battery is low or high.  
 If you have specified a manual template then this will be created, reflecting the state of the template, raising events when the battery is low or high.
 
 | <div style="width:200px">Attribute</div> | Type     | Description                                                                        |
 | ---------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| `battery_increase_threshold`             | `int`    | The device or global threshold for when the battery is increased                   |
-| `battery_low_threshold`                  | `int`    | The device or global threshold for when the battery is low                         |
+| `battery_increase_threshold`             | `int`    | The individual, group, or global threshold for when the battery is increased       |
+| `battery_low_threshold`                  | `int`    | The individual, group, or global threshold for when the battery is low             |
 | `battery_quantity`                       | `int`    | The quantity of batteries                                                          |
 | `battery_type`                           | `string` | The type of batteries                                                              |
 | `battery_type_and_quantity`              | `string` | The type of batteries with the quantity if more than 1                             |

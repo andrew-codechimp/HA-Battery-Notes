@@ -9,8 +9,10 @@ Read when changing thresholds, event generation, templates, unavailable-state ha
 The coordinator owns battery-state interpretation and shared event payloads;
 platform entities observe sources and present the result.
 
-- A per-note threshold of `0` inherits the integration default. Numeric low
-  detection uses **level < threshold**; increased detection uses
+- A per-note low or increase threshold of `0` inherits its assigned threshold
+  group's corresponding value, if any, otherwise the integration default. A
+  non-zero per-note value overrides the group. Numeric low detection uses
+  **level < threshold**; increased detection uses
   **new level >= previous level + increase threshold**.
 - Low-state precedence is low-battery template, percentage template/wrapped
   percentage, then wrapped binary battery-low state. Preserve this ordering.

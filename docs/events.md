@@ -25,9 +25,9 @@ You can use this to send notifications in your preferred method.  An example aut
 | `source_entity_id`                       | `string`   | The entity id of the sensor associated with the battery note.                                                                                                                                                                             |
 | `area_name`                              | `string`   | The area name associated with the source device or entity.                                                                                                                                                                                |
 | `device_name`                            | `string`   | The device name (or associated sensor name if no device), if you have renamed the battery note it will use this name.                                                                                                                     |
-| `battery_increase_threshold`             | `string`   | Battery increase threshold (or global if 0).                                                                                                                                                                                              |
+| `battery_increase_threshold`             | `string`   | Effective battery increase threshold (individual, group, then global fallback).                                                                                                                                                            |
 | `battery_low`                            | `bool`     | Returns true if the battery has gone below the threshold, false when the battery has returned above the threshold. **Your automations will almost certainly want to examine this value and set/clear notifications or other indicators.** |
-| `battery_low_threshold`                  | `string`   | Battery low threshold (or global if 0).                                                                                                                                                                                                   |
+| `battery_low_threshold`                  | `string`   | Effective battery low threshold (individual, group, then global fallback).                                                                                                                                                                 |
 | `battery_type_and_quantity`              | `string`   | Battery type & quantity.                                                                                                                                                                                                                  |
 | `battery_type`                           | `string`   | Battery type.                                                                                                                                                                                                                             |
 | `battery_quantity`                       | `int`      | Battery quantity.                                                                                                                                                                                                                         |
@@ -95,7 +95,7 @@ The [Battery Has Increased trigger](./triggers.md#battery-has-increased) listens
 This is fired when a battery level increases by at least the effective
 `battery_increase_threshold` relative to the previous report (default 25
 percentage points). The threshold can be changed in the
-[configuration settings](./configuration.md) or overridden for a battery note.
+[configuration settings](./configuration.md), a threshold group, or an individual battery note.
 
 It deliberately does not update the battery_replaced sensor allowing you to choose how you want to handle this.  The increase theshold allows for detecting/handling of partially charged batteries rather than just full batteries.  
 An example automation below shows how to update the battery_replaced.
@@ -113,9 +113,9 @@ An example automation below shows how to update the battery_replaced.
 | `source_entity_id`                       | `string`   | The entity id of the sensor associated with the battery note.                                                         |
 | `area_name`                              | `string`   | The area name associated with the source device or entity.                                                            |
 | `device_name`                            | `string`   | The device name (or associated sensor name if no device), if you have renamed the battery note it will use this name. |
-| `battery_increase_threshold`             | `string`   | Battery increase threshold (or global if 0).                                                                          |
+| `battery_increase_threshold`             | `string`   | Effective battery increase threshold (individual, group, then global fallback).                                       |
 | `battery_low`                            | `bool`     | Returns true if the battery has gone below the threshold, false when the battery has returned above the threshold.    |
-| `battery_low_threshold`                  | `string`   | Battery low threshold (or global if 0).                                                                               |
+| `battery_low_threshold`                  | `string`   | Effective battery low threshold (individual, group, then global fallback).                                            |
 | `battery_type_and_quantity`              | `string`   | Battery type & quantity.                                                                                              |
 | `battery_type`                           | `string`   | Battery type.                                                                                                         |
 | `battery_quantity`                       | `int`      | Battery quantity.                                                                                                     |

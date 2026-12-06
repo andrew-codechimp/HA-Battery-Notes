@@ -22,7 +22,13 @@ def test_no_conflicting_devices() -> None:
             (device.get("hw_version") or "").casefold(),
             device.get("model_match_method"),
         )
-        batteries[key].add((device["battery_type"], device.get("battery_quantity", 1)))
+        batteries[key].add(
+            (
+                device["battery_type"],
+                device.get("battery_quantity", 1),
+                device.get("battery_low_threshold", 0),
+            )
+        )
 
     conflicts = {key: found for key, found in batteries.items() if len(found) > 1}
     assert conflicts == {}

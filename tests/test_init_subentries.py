@@ -14,9 +14,12 @@ from custom_components.battery_notes.const import (
     CONF_BATTERY_INCREASE_THRESHOLD,
     CONF_BATTERY_LOW_TEMPLATE,
     CONF_BATTERY_LOW_THRESHOLD,
+    CONF_BATTERY_LOW_THRESHOLD_GROUP,
+    CONF_BATTERY_LOW_THRESHOLD_GROUPS,
     CONF_BATTERY_PERCENTAGE_TEMPLATE,
     CONF_BATTERY_QUANTITY,
     CONF_BATTERY_TYPE,
+    CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD,
     CONF_HIDE_BATTERY,
     CONF_NOTE,
     CONF_SOURCE_ENTITY_ID,
@@ -649,6 +652,91 @@ async def test_orphaned_note_configuration(
     assert coordinator.battery_increased_threshold == 25
     assert coordinator.battery_low_template is None
     assert coordinator.battery_low is False
+
+
+@pytest.mark.parametrize(
+    ("individual_threshold", "expected_threshold"),
+    [
+        pytest.param(0, 31, id="group-threshold"),
+        pytest.param(15, 15, id="individual-override"),
+    ],
+)
+async def test_threshold_group_precedence(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    individual_threshold: int,
+    expected_threshold: int,
+) -> None:
+    """Test group thresholds apply only when the individual value is zero."""
+    mock_config_entry.add_to_hass(hass)
+    options = {
+        **mock_config_entry.options,
+        CONF_BATTERY_LOW_THRESHOLD_GROUPS: {
+            "door-sensors": {"name": "Door sensors", "threshold": 31}
+        },
+    }
+    hass.config_entries.async_update_entry(mock_config_entry, options=options)
+    subentry = next(iter(mock_config_entry.subentries.values()))
+    data = dict(subentry.data)
+    data[CONF_BATTERY_LOW_THRESHOLD] = individual_threshold
+    data[CONF_BATTERY_LOW_THRESHOLD_GROUP] = "door-sensors"
+    hass.config_entries.async_update_subentry(
+        mock_config_entry, subentry, data=MappingProxyType(data)
+    )
+
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    coordinator = mock_config_entry.runtime_data.subentry_coordinators[
+        subentry.subentry_id
+    ]
+    assert coordinator.battery_low_threshold == expected_threshold
+
+
+@pytest.mark.parametrize(
+    ("individual_threshold", "group_threshold", "expected_threshold"),
+    [
+        pytest.param(0, 44, 44, id="group-threshold"),
+        pytest.param(15, 44, 15, id="individual-override"),
+        pytest.param(0, 0, 9, id="global-fallback"),
+    ],
+)
+async def test_increase_threshold_group_precedence(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    individual_threshold: int,
+    group_threshold: int,
+    expected_threshold: int,
+) -> None:
+    """Test individual, group, then global increase threshold precedence."""
+    mock_config_entry.add_to_hass(hass)
+    options = {
+        **mock_config_entry.options,
+        CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD: 9,
+        CONF_BATTERY_LOW_THRESHOLD_GROUPS: {
+            "door-sensors": {
+                "name": "Door sensors",
+                "threshold": 31,
+                "increase_threshold": group_threshold,
+            }
+        },
+    }
+    hass.config_entries.async_update_entry(mock_config_entry, options=options)
+    subentry = next(iter(mock_config_entry.subentries.values()))
+    data = dict(subentry.data)
+    data[CONF_BATTERY_INCREASE_THRESHOLD] = individual_threshold
+    data[CONF_BATTERY_LOW_THRESHOLD_GROUP] = "door-sensors"
+    hass.config_entries.async_update_subentry(
+        mock_config_entry, subentry, data=MappingProxyType(data)
+    )
+
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    coordinator = mock_config_entry.runtime_data.subentry_coordinators[
+        subentry.subentry_id
+    ]
+    assert coordinator.battery_increased_threshold == expected_threshold
 
 
 @pytest.mark.parametrize(

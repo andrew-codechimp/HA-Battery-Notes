@@ -12,6 +12,8 @@ from custom_components.battery_notes.const import (
     CONF_BATTERY_INCREASE_THRESHOLD,
     CONF_BATTERY_LOW_TEMPLATE,
     CONF_BATTERY_LOW_THRESHOLD,
+    CONF_BATTERY_LOW_THRESHOLD_GROUP,
+    CONF_BATTERY_LOW_THRESHOLD_GROUPS,
     CONF_BATTERY_PERCENTAGE_TEMPLATE,
     CONF_BATTERY_QUANTITY,
     CONF_BATTERY_TYPE,
@@ -68,7 +70,7 @@ def mock_library(hass: HomeAssistant, request: pytest.FixtureRequest) -> MagicMo
     library = create_autospec(Library, instance=True)
     library.is_loaded = getattr(request, "param", True)
     library.get_device_battery_details.return_value = DeviceBatteryDetails(
-        "Acme", "Motion sensor", "MS1", "1.0", "AA", 3
+        "Acme", "Motion sensor", "MS1", "1.0", "AA", 3, 25
     )
     hass.data[DATA_LIBRARY] = library
     return library
@@ -255,7 +257,7 @@ async def test_create_subentry(
     defaults = result["data_schema"]({CONF_ADVANCED_SETTINGS: {}})
     assert defaults[CONF_BATTERY_TYPE] == "AA"
     assert defaults[CONF_BATTERY_QUANTITY] == 3
-    assert defaults[CONF_BATTERY_LOW_THRESHOLD] == 0
+    assert defaults[CONF_BATTERY_LOW_THRESHOLD] == 25
     assert defaults[CONF_BATTERY_INCREASE_THRESHOLD] == 0
 
     result = await hass.config_entries.subentries.async_configure(
@@ -661,6 +663,49 @@ async def test_reconfigure_without_advanced_settings(
         **old_data,
         **BATTERY_INPUT,
     }
+
+
+async def test_reconfigure_can_assign_threshold_group(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_subentry: ConfigSubentry,
+) -> None:
+    """Test a note can use a configured group when its individual threshold is zero."""
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={
+            **mock_config_entry.options,
+            CONF_BATTERY_LOW_THRESHOLD_GROUPS: {
+                "door-sensors": {"name": "Door sensors", "threshold": 31}
+            },
+        },
+    )
+    result = await mock_config_entry.start_subentry_reconfigure_flow(
+        hass, mock_subentry.subentry_id
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert CONF_BATTERY_LOW_THRESHOLD_GROUP in result["data_schema"].schema
+
+    user_input = deepcopy(BATTERY_INPUT)
+    user_input[CONF_BATTERY_LOW_THRESHOLD] = 0
+    user_input[CONF_BATTERY_LOW_THRESHOLD_GROUP] = "door-sensors"
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], user_input
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert (
+        mock_config_entry.subentries[mock_subentry.subentry_id].data[
+            CONF_BATTERY_LOW_THRESHOLD
+        ]
+        == 0
+    )
+    assert (
+        mock_config_entry.subentries[mock_subentry.subentry_id].data[
+            CONF_BATTERY_LOW_THRESHOLD_GROUP
+        ]
+        == "door-sensors"
+    )
 
 
 async def test_reconfigure_orphaned_device(

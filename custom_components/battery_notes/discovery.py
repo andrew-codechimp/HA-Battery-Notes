@@ -18,6 +18,7 @@ from .common import (
     is_composite_device_id,
 )
 from .const import (
+    CONF_BATTERY_LOW_THRESHOLD,
     CONF_BATTERY_QUANTITY,
     CONF_BATTERY_TYPE,
     CONF_DEVICE_NAME,
@@ -215,6 +216,10 @@ class DiscoveryManager:
 
         discovery_data[CONF_BATTERY_TYPE] = device_battery_details.battery_type
         discovery_data[CONF_BATTERY_QUANTITY] = device_battery_details.battery_quantity
+        if device_battery_details.battery_low_threshold:
+            discovery_data[CONF_BATTERY_LOW_THRESHOLD] = (
+                device_battery_details.battery_low_threshold
+            )
         discovery_data[CONF_MANUFACTURER] = device_battery_details.manufacturer
         discovery_data[CONF_MODEL] = device_battery_details.model
         discovery_data[CONF_MODEL_ID] = get_device_model_id(device_entry)

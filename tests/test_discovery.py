@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, mock_open, patch
 import pytest
 from custom_components.battery_notes.const import (
     CONF_ADVANCED_SETTINGS,
+    CONF_BATTERY_LOW_THRESHOLD,
     CONF_BATTERY_QUANTITY,
     CONF_BATTERY_TYPE,
     DOMAIN,
@@ -122,38 +123,45 @@ async def discovered_flow(
     ("source_device", "expected_battery"),
     [
         pytest.param(
-            ModelInfo("Mi", "MS009", None, None), ("CR2540", 1), id="model-only"
+            ModelInfo("Mi", "MS009", None, None),
+            ("CR2540", 1, 0),
+            id="model-only",
         ),
         pytest.param(
             ModelInfo("Aqara", "Roller shade driver E1", "ZNJLBL01LM", None),
-            ("Rechargeable", 1),
+            ("Rechargeable", 1, 0),
             id="model-id",
         ),
         pytest.param(
             ModelInfo("Google", "Topaz-2.7", None, "Battery"),
-            ("AA", 6),
+            ("AA", 6, 0),
             id="battery-hardware",
         ),
         pytest.param(
             ModelInfo("Google", "Topaz-2.7", None, "Wired"),
-            ("AA", 3),
+            ("AA", 3, 0),
             id="wired-hardware",
         ),
         pytest.param(
             ModelInfo("eQ-3", "HmIP-WGC", None, "Unknown"),
-            ("AA", 2),
+            ("AA", 2, 0),
             id="generic-fallback",
         ),
         pytest.param(
             ModelInfo("Test Manufacturer", "Specific sensor", "S1", "Rev2"),
-            ("CR2032", 4),
+            ("CR2032", 4, 0),
             id="full-match",
+        ),
+        pytest.param(
+            ModelInfo("Test Manufacturer", "Threshold sensor", None, None),
+            ("AA", 1, 35),
+            id="model-low-threshold",
         ),
     ],
     indirect=["source_device"],
 )
 async def test_matching_device_discovered(
-    discovered_flow: ConfigFlowResult, expected_battery: tuple[str, int]
+    discovered_flow: ConfigFlowResult, expected_battery: tuple[str, int, int]
 ) -> None:
     """Test library matches produce a discovery form with correct battery suggestions."""
     assert discovered_flow["type"] is FlowResultType.FORM
@@ -163,6 +171,7 @@ async def test_matching_device_discovered(
     assert (
         defaults[CONF_BATTERY_TYPE],
         defaults[CONF_BATTERY_QUANTITY],
+        defaults[CONF_BATTERY_LOW_THRESHOLD],
     ) == expected_battery
 
 

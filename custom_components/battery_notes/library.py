@@ -27,6 +27,7 @@ LIBRARY_MODEL_ID: Final[str] = "model_id"
 LIBRARY_HW_VERSION: Final[str] = "hw_version"
 LIBRARY_BATTERY_TYPE: Final[str] = "battery_type"
 LIBRARY_BATTERY_QUANTITY: Final[str] = "battery_quantity"
+LIBRARY_BATTERY_LOW_THRESHOLD: Final[str] = "battery_low_threshold"
 LIBRARY_MISSING: Final[str] = "##MISSING##"
 
 DATA_LIBRARY: HassKey[Library] = HassKey(f"{DOMAIN}_library")
@@ -42,6 +43,7 @@ class LibraryDevice:
     model_match_method: str | None = None
     model_id: str | None = None
     battery_quantity: int = 1
+    battery_low_threshold: int = 0
     hw_version: str | None = None
 
     @classmethod
@@ -63,6 +65,15 @@ class LibraryDevice:
         battery_quantity = data.get(LIBRARY_BATTERY_QUANTITY, 1)
         if isinstance(battery_quantity, bool) or not isinstance(battery_quantity, int):
             raise ValueError(f"Device entry has an invalid battery quantity: {data!r}")
+        battery_low_threshold = data.get(LIBRARY_BATTERY_LOW_THRESHOLD, 0)
+        if (
+            isinstance(battery_low_threshold, bool)
+            or not isinstance(battery_low_threshold, int)
+            or not 0 <= battery_low_threshold <= 99
+        ):
+            raise ValueError(
+                f"Device entry has an invalid battery low threshold: {data!r}"
+            )
 
         return cls(
             manufacturer=data[LIBRARY_MANUFACTURER],
@@ -72,6 +83,7 @@ class LibraryDevice:
             hw_version=data.get(LIBRARY_HW_VERSION),
             battery_type=data[LIBRARY_BATTERY_TYPE],
             battery_quantity=battery_quantity,
+            battery_low_threshold=battery_low_threshold,
         )
 
 
@@ -293,6 +305,8 @@ class Library:  # pylint: disable=too-few-public-methods
                 and device.model_match_method == first_matched_device.model_match_method
                 and device.battery_type == first_matched_device.battery_type
                 and device.battery_quantity == first_matched_device.battery_quantity
+                and device.battery_low_threshold
+                == first_matched_device.battery_low_threshold
                 for device in matching_devices[1:]
             )
             if not all_same:
@@ -305,6 +319,7 @@ class Library:  # pylint: disable=too-few-public-methods
             hw_version=first_matched_device.hw_version or "",
             battery_type=first_matched_device.battery_type,
             battery_quantity=first_matched_device.battery_quantity,
+            battery_low_threshold=first_matched_device.battery_low_threshold,
         )
 
     @property
@@ -406,6 +421,7 @@ class DeviceBatteryDetails(NamedTuple):
     hw_version: str
     battery_type: str
     battery_quantity: int
+    battery_low_threshold: int = 0
 
     @property
     def is_manual(self):

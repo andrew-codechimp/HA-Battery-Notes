@@ -20,6 +20,7 @@ Fork the repository, add your device details to the JSON document `library/libra
 - In some rare cases models could contain unique identifiers and you want the battery type to apply to all models that match a pattern, in these instances you can use the optional model_match_method attribute. For example Apple iPhone's have a model of iPhoneXX.X but all have a rechargeable battery, here you could use the "model_match_method": "startswith" and just specify iPhone as the model.
 - The manufacturer & model names may be different between integrations such as Zigbee2MQTT and ZHA, if you see a similar device please duplicate the entry rather than changing it.
 - The `battery_quantity` data is numeric (no quotes) and optional. If a device only requires a single battery, it should be omitted.
+- The `battery_low_threshold` data is numeric (no quotes) and optional. It sets a model-specific default low threshold from 0 to 99. Omit it or use `0` to use the integration default.
 - The `battery_type` data should follow the most common naming for general batteries (ex. AAA, D) and the IEC naming for battery cells according to [Wikipedia](https://en.wikipedia.org/wiki/List_of_battery_sizes) (ex. CR2032, 18650)
 - If a device has a bespoke rechargeable battery you can use `"battery_type": "Rechargeable"`
 - For devices like smoke alarms where the battery is not replaceable you can use `"battery_type": "Irreplaceable"`
@@ -35,6 +36,7 @@ For the example image below, your JSON entry will look like this:
     "hw_version": "1", < Optional, only add it if your device shows it.
     "battery_type": "AAA",
     "battery_quantity": 2,  < Only use if more than 1 battery
+    "battery_low_threshold": 20, < Optional model-specific default
     "model_match_method": "startswith|endswith|contains" < Only use if you are creating a model with unique identifier (ex. trailing serial numbers)
 },
 ```

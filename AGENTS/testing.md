@@ -33,7 +33,7 @@ machinery, and Syrupy snapshots. Asyncio mode is automatic.
 | Change area | Relevant test modules under `tests/` |
 | --- | --- |
 | Setup, reload, cleanup, source selection | `test_init.py`, `test_init_subentries.py`, `test_common.py` |
-| Parent/options flows | `test_config_flow.py` |
+| Parent/options flows, threshold groups, and bulk threshold updates | `test_config_flow.py` |
 | Manual notes and reconfiguration | `test_config_flow_subentries.py` |
 | Discovery and confirmation flows | `test_discovery.py`, `test_config_flow_discovery.py` |
 | Thresholds, templates, availability, throttling | `test_battery_events.py`, `test_init_subentries.py`, `test_template_sources.py` |

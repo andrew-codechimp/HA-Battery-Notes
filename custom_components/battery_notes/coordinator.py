@@ -56,6 +56,8 @@ from .const import (
     CONF_BATTERY_INCREASE_THRESHOLD,
     CONF_BATTERY_LOW_TEMPLATE,
     CONF_BATTERY_LOW_THRESHOLD,
+    CONF_BATTERY_LOW_THRESHOLD_GROUP,
+    CONF_BATTERY_LOW_THRESHOLD_GROUPS,
     CONF_BATTERY_PERCENTAGE_TEMPLATE,
     CONF_BATTERY_QUANTITY,
     CONF_BATTERY_TYPE,
@@ -84,6 +86,60 @@ def _ensure_utc(dt_val: datetime) -> datetime:
     if dt_val.tzinfo is None:
         return dt_val.replace(tzinfo=UTC)
     return dt_val
+
+
+def _battery_low_threshold(
+    config_entry: BatteryNotesConfigEntry, subentry: ConfigSubentry
+) -> int:
+    """Resolve the individual, group, then integration default threshold."""
+    threshold = int(subentry.data.get(CONF_BATTERY_LOW_THRESHOLD, 0))
+    if threshold != 0:
+        return threshold
+
+    group_id = subentry.data.get(CONF_BATTERY_LOW_THRESHOLD_GROUP)
+    groups = config_entry.options.get(CONF_BATTERY_LOW_THRESHOLD_GROUPS, {})
+    group = (
+        groups.get(group_id)
+        if isinstance(group_id, str) and isinstance(groups, Mapping)
+        else None
+    )
+    if isinstance(group, Mapping):
+        group_threshold = group.get("threshold")
+        if (
+            isinstance(group_threshold, int)
+            and not isinstance(group_threshold, bool)
+            and 1 <= group_threshold <= 99
+        ):
+            return group_threshold
+
+    return config_entry.runtime_data.domain_config.default_battery_low_threshold
+
+
+def _battery_increase_threshold(
+    config_entry: BatteryNotesConfigEntry, subentry: ConfigSubentry
+) -> int:
+    """Resolve the individual, group, then integration default threshold."""
+    threshold = int(subentry.data.get(CONF_BATTERY_INCREASE_THRESHOLD, 0))
+    if threshold != 0:
+        return threshold
+
+    group_id = subentry.data.get(CONF_BATTERY_LOW_THRESHOLD_GROUP)
+    groups = config_entry.options.get(CONF_BATTERY_LOW_THRESHOLD_GROUPS, {})
+    group = (
+        groups.get(group_id)
+        if isinstance(group_id, str) and isinstance(groups, Mapping)
+        else None
+    )
+    if isinstance(group, Mapping):
+        group_threshold = group.get("increase_threshold")
+        if (
+            isinstance(group_threshold, int)
+            and not isinstance(group_threshold, bool)
+            and 1 <= group_threshold <= 99
+        ):
+            return group_threshold
+
+    return config_entry.runtime_data.domain_config.default_battery_increased_threshold
 
 
 @dataclass
@@ -149,7 +205,7 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
     _outlier_filter: LowOutlierFilter | None = None
     _link_retry_delay: timedelta = timedelta(minutes=2)
 
-    def __init__(  # noqa: PLR0912
+    def __init__(
         self,
         hass: HomeAssistant,
         config_entry: BatteryNotesConfigEntry,
@@ -178,18 +234,13 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
         except (TypeError, ValueError):
             self.battery_quantity = 1
 
-        self.battery_increased_threshold = int(
-            self.subentry.data.get(CONF_BATTERY_INCREASE_THRESHOLD, 0)
+        self.battery_increased_threshold = _battery_increase_threshold(
+            self.config_entry, self.subentry
         )
 
-        self.battery_low_threshold = int(
-            self.subentry.data.get(CONF_BATTERY_LOW_THRESHOLD, 0)
+        self.battery_low_threshold = _battery_low_threshold(
+            self.config_entry, self.subentry
         )
-
-        if self.battery_low_threshold == 0:
-            self.battery_low_threshold = self.config_entry.runtime_data.domain_config.default_battery_low_threshold
-        if self.battery_increased_threshold == 0:
-            self.battery_increased_threshold = self.config_entry.runtime_data.domain_config.default_battery_increased_threshold
 
         self.battery_low_template = self.subentry.data[CONF_ADVANCED_SETTINGS].get(
             CONF_BATTERY_LOW_TEMPLATE, None

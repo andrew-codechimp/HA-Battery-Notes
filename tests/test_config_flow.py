@@ -1,10 +1,15 @@
 """Tests for the Battery Notes config and options flows."""
 
+from types import MappingProxyType
+
 import pytest
 from custom_components.battery_notes.config_flow import calc_config_attributes
 from custom_components.battery_notes.const import (
     CONF_ADVANCED_SETTINGS,
     CONF_AUTO_REPLACE_BATTERY,
+    CONF_BATTERY_LOW_THRESHOLD,
+    CONF_BATTERY_LOW_THRESHOLD_GROUP,
+    CONF_BATTERY_LOW_THRESHOLD_GROUPS,
     CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD,
     CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
     CONF_ENABLE_AUTODISCOVERY,
@@ -16,13 +21,28 @@ from custom_components.battery_notes.const import (
     CONF_SOURCE_ENTITY_ID,
     CONF_USER_LIBRARY,
     DOMAIN,
+    SUBENTRY_BATTERY_NOTE,
 )
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    get_schema_suggested_value,
+)
 
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_USER, ConfigFlowResult, ConfigSubentry
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+
+
+async def _open_options_step(
+    hass: HomeAssistant, config_entry: MockConfigEntry, step: str
+) -> ConfigFlowResult:
+    """Open a selected step in the integration options menu."""
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    assert result["type"] is FlowResultType.MENU
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"next_step_id": step}
+    )
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
@@ -85,10 +105,10 @@ async def test_options_suggested_values(
     """Test saved options are suggested in the form and advanced settings."""
     mock_config_entry.add_to_hass(hass)
 
-    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result = await _open_options_step(hass, mock_config_entry, "settings")
 
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "settings"
     assert result["errors"] is None
 
     schema = result["data_schema"].schema.copy()
@@ -112,9 +132,9 @@ async def test_options_auto_replace_default(
     options = dict(mock_config_entry.options)
     assert CONF_AUTO_REPLACE_BATTERY not in options
 
-    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result = await _open_options_step(hass, mock_config_entry, "settings")
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "settings"
     assert CONF_AUTO_REPLACE_BATTERY in result["data_schema"].schema
 
     result = await hass.config_entries.options.async_configure(
@@ -161,9 +181,9 @@ async def test_options(
     }
     hass.config_entries.async_update_entry(mock_config_entry, options=initial_options)
 
-    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result = await _open_options_step(hass, mock_config_entry, "settings")
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "settings"
 
     options = {
         CONF_SHOW_ALL_DEVICES: enabled,
@@ -205,6 +225,226 @@ async def test_user_already_configured_on_confirm(hass: HomeAssistant) -> None:
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def test_create_threshold_group(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test a named threshold group is saved in integration options."""
+    mock_config_entry.add_to_hass(hass)
+    result = await _open_options_step(hass, mock_config_entry, "threshold_groups")
+    assert result["type"] is FlowResultType.FORM
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={
+            "group_name": "Door sensors",
+            "group_threshold": 22,
+            "group_increase_threshold": 0,
+        },
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    groups = result["data"][CONF_BATTERY_LOW_THRESHOLD_GROUPS]
+    assert len(groups) == 1
+    assert next(iter(groups.values())) == {
+        "name": "Door sensors",
+        "threshold": 22,
+        "increase_threshold": 0,
+    }
+
+
+async def test_edit_threshold_group(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test changing a group's threshold preserves its name and identifier."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={
+            **mock_config_entry.options,
+            CONF_BATTERY_LOW_THRESHOLD_GROUPS: {
+                "door-sensors": {
+                    "name": "Door sensors",
+                    "threshold": 22,
+                    "increase_threshold": 42,
+                }
+            },
+        },
+    )
+    result = await _open_options_step(hass, mock_config_entry, "threshold_groups")
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={"group_id": "door-sensors"},
+    )
+    assert result["type"] is FlowResultType.FORM
+    schema = result["data_schema"].schema
+    suggested_values = {
+        key.schema: get_schema_suggested_value(schema, key) for key in schema
+    }
+    assert {
+        "group_name": suggested_values["group_name"],
+        "group_threshold": suggested_values["group_threshold"],
+        "group_increase_threshold": suggested_values["group_increase_threshold"],
+    } == {
+        "group_name": "Door sensors",
+        "group_threshold": 22,
+        "group_increase_threshold": 42,
+    }
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={
+            "group_id": "door-sensors",
+            "group_name": "Door sensors",
+            "group_threshold": 31,
+            "group_increase_threshold": 51,
+        },
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_BATTERY_LOW_THRESHOLD_GROUPS] == {
+        "door-sensors": {
+            "name": "Door sensors",
+            "threshold": 31,
+            "increase_threshold": 51,
+        }
+    }
+
+
+async def test_delete_threshold_group_clears_note_assignments(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test deleting a group clears its assignments without changing thresholds."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={
+            **mock_config_entry.options,
+            CONF_BATTERY_LOW_THRESHOLD_GROUPS: {
+                "door-sensors": {"name": "Door sensors", "threshold": 22}
+            },
+        },
+    )
+    subentry = ConfigSubentry(
+        data=MappingProxyType(
+            {
+                CONF_BATTERY_LOW_THRESHOLD: 17,
+                CONF_BATTERY_LOW_THRESHOLD_GROUP: "door-sensors",
+            }
+        ),
+        subentry_id="note",
+        subentry_type=SUBENTRY_BATTERY_NOTE,
+        title="Front door",
+        unique_id="note",
+    )
+    hass.config_entries.async_add_subentry(mock_config_entry, subentry)
+    result = await _open_options_step(hass, mock_config_entry, "threshold_groups")
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={"group_id": "door-sensors", "delete_group": True},
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_BATTERY_LOW_THRESHOLD_GROUPS] == {}
+    assert mock_config_entry.subentries["note"].data == {
+        CONF_BATTERY_LOW_THRESHOLD: 17,
+    }
+
+
+async def test_bulk_update_selected_battery_notes(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test bulk update changes selected notes only and supports group assignment."""
+    mock_config_entry.add_to_hass(hass)
+    groups = {"door-sensors": {"name": "Door sensors", "threshold": 22}}
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={
+            **mock_config_entry.options,
+            CONF_BATTERY_LOW_THRESHOLD_GROUPS: groups,
+        },
+    )
+    selected = ConfigSubentry(
+        data=MappingProxyType({CONF_BATTERY_LOW_THRESHOLD: 0}),
+        subentry_id="selected",
+        subentry_type=SUBENTRY_BATTERY_NOTE,
+        title="Front door",
+        unique_id="selected",
+    )
+    untouched = ConfigSubentry(
+        data=MappingProxyType({CONF_BATTERY_LOW_THRESHOLD: 8}),
+        subentry_id="untouched",
+        subentry_type=SUBENTRY_BATTERY_NOTE,
+        title="Back door",
+        unique_id="untouched",
+    )
+    hass.config_entries.async_add_subentry(mock_config_entry, selected)
+    hass.config_entries.async_add_subentry(mock_config_entry, untouched)
+
+    result = await _open_options_step(hass, mock_config_entry, "bulk_update")
+    assert result["type"] is FlowResultType.FORM
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={
+            "subentries": ["selected"],
+            CONF_BATTERY_LOW_THRESHOLD: 17,
+            "group_action": "__assign__",
+            CONF_BATTERY_LOW_THRESHOLD_GROUP: "door-sensors",
+        },
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_config_entry.subentries["selected"].data == {
+        CONF_BATTERY_LOW_THRESHOLD: 17,
+        CONF_BATTERY_LOW_THRESHOLD_GROUP: "door-sensors",
+    }
+    assert mock_config_entry.subentries["untouched"].data == {
+        CONF_BATTERY_LOW_THRESHOLD: 8,
+    }
+
+
+async def test_bulk_group_assignment_preserves_individual_threshold(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test assigning a group without changing the note's individual threshold."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={
+            **mock_config_entry.options,
+            CONF_BATTERY_LOW_THRESHOLD_GROUPS: {
+                "door-sensors": {"name": "Door sensors", "threshold": 22}
+            },
+        },
+    )
+    subentry = ConfigSubentry(
+        data=MappingProxyType({CONF_BATTERY_LOW_THRESHOLD: 17}),
+        subentry_id="selected",
+        subentry_type=SUBENTRY_BATTERY_NOTE,
+        title="Front door",
+        unique_id="selected",
+    )
+    hass.config_entries.async_add_subentry(mock_config_entry, subentry)
+
+    result = await _open_options_step(hass, mock_config_entry, "bulk_update")
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={
+            "subentries": ["selected"],
+            "group_action": "__assign__",
+            CONF_BATTERY_LOW_THRESHOLD_GROUP: "door-sensors",
+        },
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_config_entry.subentries["selected"].data == {
+        CONF_BATTERY_LOW_THRESHOLD: 17,
+        CONF_BATTERY_LOW_THRESHOLD_GROUP: "door-sensors",
+    }
 
 
 def test_unregistered_entity_attributes(hass: HomeAssistant) -> None:

@@ -56,6 +56,12 @@
                         "exclusiveMinimum": 1,
                         "description": "The number of batteries required by the device. If a device only has one battery this property should be omitted."
                     },
+                    "battery_low_threshold": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 99,
+                        "description": "The model-specific default battery low threshold. 0 or omission uses the integration default."
+                    },
                     "model_match_method": {
                         "type": "string",
                         "description": "The matching method for model, default exact.",

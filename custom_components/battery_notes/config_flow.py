@@ -7,6 +7,7 @@ import logging
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
+from uuid import uuid4
 
 import probatio
 
@@ -35,6 +36,8 @@ from .const import (
     CONF_BATTERY_INCREASE_THRESHOLD,
     CONF_BATTERY_LOW_TEMPLATE,
     CONF_BATTERY_LOW_THRESHOLD,
+    CONF_BATTERY_LOW_THRESHOLD_GROUP,
+    CONF_BATTERY_LOW_THRESHOLD_GROUPS,
     CONF_BATTERY_PERCENTAGE_TEMPLATE,
     CONF_BATTERY_QUANTITY,
     CONF_BATTERY_TYPE,
@@ -72,6 +75,17 @@ _LOGGER = logging.getLogger(__name__)
 DOCUMENTATION_URL = "https://andrew-codechimp.github.io/HA-Battery-Notes/"
 
 CONFIG_VERSION = 5
+
+_GROUP_KEEP = "__keep__"
+_GROUP_CLEAR = "__clear__"
+_GROUP_ASSIGN = "__assign__"
+_GROUP_ID = "group_id"
+_GROUP_NAME = "group_name"
+_GROUP_THRESHOLD = "group_threshold"
+_GROUP_INCREASE_THRESHOLD = "group_increase_threshold"
+_GROUP_DELETE = "delete_group"
+_BULK_SUBENTRIES = "subentries"
+_BULK_GROUP_ACTION = "group_action"
 
 OPTIONS_SCHEMA = probatio.Schema(
     {
@@ -299,15 +313,109 @@ async def _async_lookup_battery(
 def _apply_battery_details(
     data: dict[str, Any], device_battery_details: DeviceBatteryDetails | None
 ) -> None:
-    """Suggest the library battery, defaulting to a single battery."""
+    """Suggest the library battery metadata and model low threshold."""
     data[CONF_BATTERY_QUANTITY] = 1
     if device_battery_details and not device_battery_details.is_manual:
         data[CONF_BATTERY_TYPE] = device_battery_details.battery_type
         data[CONF_BATTERY_QUANTITY] = device_battery_details.battery_quantity
+        if device_battery_details.battery_low_threshold:
+            data[CONF_BATTERY_LOW_THRESHOLD] = (
+                device_battery_details.battery_low_threshold
+            )
+
+
+def _configured_threshold_groups(
+    options: Mapping[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """Return configured threshold groups with a usable shape."""
+    groups = options.get(CONF_BATTERY_LOW_THRESHOLD_GROUPS, {})
+    if not isinstance(groups, Mapping):
+        return {}
+    return {
+        group_id: dict(group)
+        for group_id, group in groups.items()
+        if isinstance(group_id, str) and isinstance(group, Mapping)
+    }
+
+
+def _is_valid_threshold(value: Any, minimum: int) -> bool:
+    """Validate an integer threshold between the given minimum and 99."""
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and minimum <= value <= 99
+        and int(value) == value
+    )
+
+
+def _save_threshold_group(
+    groups: dict[str, dict[str, Any]],
+    group_id: str | None,
+    user_input: dict[str, Any],
+) -> str | None:
+    """Validate and save group values; return an error key if invalid."""
+    group_name = str(user_input.get(_GROUP_NAME) or "").strip()
+    threshold = user_input.get(_GROUP_THRESHOLD)
+    increase_threshold = user_input.get(_GROUP_INCREASE_THRESHOLD)
+    if group_id:
+        existing = groups[group_id]
+        group_name = group_name or str(existing.get("name", group_id))
+        if threshold is None:
+            threshold = existing.get("threshold")
+        if increase_threshold is None:
+            increase_threshold = existing.get("increase_threshold", 0)
+    elif increase_threshold is None:
+        increase_threshold = 0
+
+    if (
+        not group_name
+        or not _is_valid_threshold(threshold, 1)
+        or not _is_valid_threshold(increase_threshold, 0)
+    ):
+        return "group_details_required"
+    if any(
+        other_id != group_id
+        and str(group.get("name", "")).casefold() == group_name.casefold()
+        for other_id, group in groups.items()
+    ):
+        return "duplicate_group_name"
+
+    profile = {
+        "name": group_name,
+        "threshold": int(threshold),
+        "increase_threshold": int(increase_threshold),
+    }
+    if group_id:
+        groups[group_id] = profile
+    else:
+        groups[uuid4().hex] = profile
+    return None
+
+
+def _update_threshold_group(
+    groups: dict[str, dict[str, Any]], user_input: dict[str, Any]
+) -> tuple[str | None, str | None]:
+    """Validate and apply one threshold group edit; return error and deleted ID."""
+    group_id = user_input.get(_GROUP_ID)
+    delete_group = user_input.get(_GROUP_DELETE, False)
+
+    if group_id is not None and (
+        not isinstance(group_id, str) or group_id not in groups
+    ):
+        return "unknown_group", None
+    if delete_group:
+        if not group_id:
+            return "select_group_to_delete", None
+        deleted_group = group_id
+        groups.pop(group_id)
+        return None, deleted_group
+    return _save_threshold_group(groups, group_id, user_input), None
 
 
 def _battery_schema(
-    defaults: Mapping[str, Any] | None, include_name: bool = False
+    defaults: Mapping[str, Any] | None,
+    include_name: bool = False,
+    threshold_groups: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> probatio.Schema:
     """Return the battery form, with defaults or for use with suggested values."""
 
@@ -380,6 +488,24 @@ def _battery_schema(
             ),
         }
     )
+    if threshold_groups:
+        group_marker = probatio.Optional(CONF_BATTERY_LOW_THRESHOLD_GROUP)
+        if defaults is not None and CONF_BATTERY_LOW_THRESHOLD_GROUP in data:
+            group_marker = probatio.Optional(
+                CONF_BATTERY_LOW_THRESHOLD_GROUP,
+                default=data[CONF_BATTERY_LOW_THRESHOLD_GROUP],
+            )
+        fields[group_marker] = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[
+                    {
+                        "value": group_id,
+                        "label": str(group.get("name", group_id)),
+                    }
+                    for group_id, group in threshold_groups.items()
+                ]
+            )
+        )
     return probatio.Schema(fields)
 
 
@@ -389,6 +515,10 @@ def _apply_battery_input(data: dict[str, Any], user_input: dict[str, Any]) -> No
     data[CONF_BATTERY_QUANTITY] = int(user_input[CONF_BATTERY_QUANTITY])
     data[CONF_NOTE] = user_input.get(CONF_NOTE, "")
     data[CONF_BATTERY_LOW_THRESHOLD] = int(user_input[CONF_BATTERY_LOW_THRESHOLD])
+    if group_id := user_input.get(CONF_BATTERY_LOW_THRESHOLD_GROUP):
+        data[CONF_BATTERY_LOW_THRESHOLD_GROUP] = group_id
+    else:
+        data.pop(CONF_BATTERY_LOW_THRESHOLD_GROUP, None)
     data[CONF_BATTERY_INCREASE_THRESHOLD] = int(
         user_input.get(CONF_BATTERY_INCREASE_THRESHOLD, 0)
     )
@@ -582,13 +712,20 @@ class BatteryNotesFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
             return self.async_abort(reason="created_sub_entry")
 
+        config_entry = await self.async_get_integration_entry()
+        threshold_groups = (
+            _configured_threshold_groups(config_entry.options) if config_entry else {}
+        )
         return self.async_show_form(
             step_id="battery",
             description_placeholders={
                 "name": title,
                 **_model_placeholders(self.model_info),
             },
-            data_schema=_battery_schema(self.data),
+            data_schema=_battery_schema(
+                self.data,
+                threshold_groups=threshold_groups,
+            ),
             errors=errors,
         )
 
@@ -597,19 +734,260 @@ class OptionsFlowHandler(OptionsFlow):
     """Options flow."""
 
     async def async_step_init(
+        self,
+        user_input: dict[str, Any] | None = None,  # noqa: ARG002
+    ) -> ConfigFlowResult:
+        """Show integration options and threshold management."""
+        menu_options = ["settings", "threshold_groups"]
+        if self.config_entry.get_subentries_of_type(SUBENTRY_BATTERY_NOTE):
+            menu_options.append("bulk_update")
+        return self.async_show_menu(step_id="init", menu_options=menu_options)
+
+    async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Manage the options."""
-
+        """Manage the integration-wide options."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-
+            return self.async_create_entry(
+                title="",
+                data={**self.config_entry.options, **user_input},
+            )
         return self.async_show_form(
-            step_id="init",
+            step_id="settings",
             data_schema=self.add_suggested_values_to_schema(
                 OPTIONS_SCHEMA,
                 self.config_entry.options,
             ),
+        )
+
+    async def async_step_threshold_groups(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Create, edit, or remove a reusable battery threshold group."""
+        errors: dict[str, str] = {}
+        groups = _configured_threshold_groups(self.config_entry.options)
+        selected_group_id = (
+            user_input.get(_GROUP_ID) if user_input is not None else None
+        )
+        selected_group = groups.get(selected_group_id, {})
+
+        if user_input is not None:
+            if (
+                selected_group
+                and not user_input.get(_GROUP_NAME)
+                and user_input.get(_GROUP_THRESHOLD) is None
+                and not user_input.get(_GROUP_DELETE)
+            ):
+                return self._async_show_threshold_groups_form(groups, selected_group_id)
+
+            error, deleted_group = _update_threshold_group(groups, user_input)
+            if error:
+                errors["base"] = error
+            elif deleted_group:
+                for subentry in self.config_entry.get_subentries_of_type(
+                    SUBENTRY_BATTERY_NOTE
+                ):
+                    if (
+                        subentry.data.get(CONF_BATTERY_LOW_THRESHOLD_GROUP)
+                        == deleted_group
+                    ):
+                        data = dict(subentry.data)
+                        data.pop(CONF_BATTERY_LOW_THRESHOLD_GROUP, None)
+                        self.hass.config_entries.async_update_subentry(
+                            self.config_entry, subentry, data=data
+                        )
+
+            if not errors:
+                return self.async_create_entry(
+                    title="",
+                    data={
+                        **self.config_entry.options,
+                        CONF_BATTERY_LOW_THRESHOLD_GROUPS: groups,
+                    },
+                )
+
+        return self._async_show_threshold_groups_form(groups, selected_group_id, errors)
+
+    def _async_show_threshold_groups_form(
+        self,
+        groups: dict[str, dict[str, Any]],
+        selected_group_id: str | None = None,
+        errors: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
+        """Show threshold group fields, prefilling the selected group's values."""
+        if selected_group_id not in groups:
+            selected_group_id = None
+        selected_group = groups.get(selected_group_id, {})
+        name_marker = (
+            probatio.Optional(_GROUP_NAME, default=str(selected_group.get("name", "")))
+            if selected_group
+            else probatio.Optional(_GROUP_NAME)
+        )
+        threshold_marker = (
+            probatio.Optional(_GROUP_THRESHOLD, default=selected_group.get("threshold"))
+            if selected_group
+            else probatio.Optional(_GROUP_THRESHOLD)
+        )
+        increase_threshold_marker = (
+            probatio.Optional(
+                _GROUP_INCREASE_THRESHOLD,
+                default=selected_group.get("increase_threshold", 0),
+            )
+            if selected_group
+            else probatio.Optional(_GROUP_INCREASE_THRESHOLD, default=0)
+        )
+        fields: dict[probatio.Marker, Any] = {
+            name_marker: selector.TextSelector(
+                selector.TextSelectorConfig(
+                    type=selector.TextSelectorType.TEXT,
+                    autocomplete="off",
+                )
+            ),
+            threshold_marker: selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=1, max=99, mode=selector.NumberSelectorMode.BOX
+                )
+            ),
+            increase_threshold_marker: selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0, max=99, mode=selector.NumberSelectorMode.BOX
+                )
+            ),
+            probatio.Optional(_GROUP_DELETE, default=False): (
+                selector.BooleanSelector()
+            ),
+        }
+        if groups:
+            group_options = [
+                {
+                    "value": group_id,
+                    "label": str(group.get("name", group_id)),
+                }
+                for group_id, group in groups.items()
+                if selected_group_id is None or group_id == selected_group_id
+            ]
+            group_marker = (
+                probatio.Optional(_GROUP_ID, default=selected_group_id)
+                if selected_group_id
+                else probatio.Optional(_GROUP_ID)
+            )
+            fields[group_marker] = selector.SelectSelector(
+                selector.SelectSelectorConfig(options=group_options)
+            )
+        return self.async_show_form(
+            step_id="threshold_groups",
+            data_schema=probatio.Schema(fields),
+            errors=errors or {},
+        )
+
+    async def async_step_bulk_update(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Apply one threshold or group assignment to selected battery notes."""
+        battery_notes = list(
+            self.config_entry.get_subentries_of_type(SUBENTRY_BATTERY_NOTE)
+        )
+        if not battery_notes:
+            return self.async_abort(reason="no_battery_notes")
+
+        errors: dict[str, str] = {}
+        threshold_groups = _configured_threshold_groups(self.config_entry.options)
+        if user_input is not None:
+            selected_ids = user_input[_BULK_SUBENTRIES]
+            subentries_by_id = {
+                subentry.subentry_id: subentry for subentry in battery_notes
+            }
+            group_action = user_input[_BULK_GROUP_ACTION]
+            group_id = user_input.get(CONF_BATTERY_LOW_THRESHOLD_GROUP)
+            if (
+                not isinstance(selected_ids, list)
+                or not selected_ids
+                or any(
+                    not isinstance(subentry_id, str)
+                    or subentry_id not in subentries_by_id
+                    for subentry_id in selected_ids
+                )
+            ):
+                errors["base"] = "select_battery_notes"
+            elif group_action not in {_GROUP_KEEP, _GROUP_CLEAR, _GROUP_ASSIGN} or (
+                group_action == _GROUP_ASSIGN
+                and (not isinstance(group_id, str) or group_id not in threshold_groups)
+            ):
+                errors["base"] = "select_threshold_group"
+            elif (
+                user_input.get(CONF_BATTERY_LOW_THRESHOLD) is None
+                and group_action == _GROUP_KEEP
+            ):
+                errors["base"] = "choose_bulk_change"
+            else:
+                threshold = user_input.get(CONF_BATTERY_LOW_THRESHOLD)
+                for subentry_id in selected_ids:
+                    subentry = subentries_by_id[subentry_id]
+                    data = dict(subentry.data)
+                    if threshold is not None:
+                        data[CONF_BATTERY_LOW_THRESHOLD] = int(threshold)
+                    if group_action == _GROUP_CLEAR:
+                        data.pop(CONF_BATTERY_LOW_THRESHOLD_GROUP, None)
+                    elif group_action == _GROUP_ASSIGN:
+                        data[CONF_BATTERY_LOW_THRESHOLD_GROUP] = group_id
+                    self.hass.config_entries.async_update_subentry(
+                        self.config_entry, subentry, data=data
+                    )
+
+                return self.async_create_entry(
+                    title="", data=dict(self.config_entry.options)
+                )
+
+        group_actions = [_GROUP_KEEP, _GROUP_CLEAR]
+        if threshold_groups:
+            group_actions.append(_GROUP_ASSIGN)
+        fields = {
+            probatio.Required(_BULK_SUBENTRIES): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[
+                        {
+                            "value": subentry.subentry_id,
+                            "label": subentry.title,
+                        }
+                        for subentry in battery_notes
+                    ],
+                    multiple=True,
+                )
+            ),
+            probatio.Optional(CONF_BATTERY_LOW_THRESHOLD): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    max=99,
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
+            probatio.Required(_BULK_GROUP_ACTION, default=_GROUP_KEEP): (
+                selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=group_actions,
+                        translation_key="battery_low_threshold_group_action",
+                    )
+                )
+            ),
+        }
+        if threshold_groups:
+            fields[probatio.Optional(CONF_BATTERY_LOW_THRESHOLD_GROUP)] = (
+                selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            {
+                                "value": group_id,
+                                "label": str(group.get("name", group_id)),
+                            }
+                            for group_id, group in threshold_groups.items()
+                        ]
+                    )
+                )
+            )
+        return self.async_show_form(
+            step_id="bulk_update",
+            data_schema=probatio.Schema(fields),
+            errors=errors,
         )
 
 
@@ -755,7 +1133,12 @@ class BatteryNotesSubentryFlowHandler(ConfigSubentryFlow):
                 "name": title,
                 **_model_placeholders(self.model_info),
             },
-            data_schema=_battery_schema(self.data),
+            data_schema=_battery_schema(
+                self.data,
+                threshold_groups=_configured_threshold_groups(
+                    self._get_entry().options
+                ),
+            ),
             errors=errors,
         )
 
@@ -796,7 +1179,14 @@ class BatteryNotesSubentryFlowHandler(ConfigSubentryFlow):
             step_id="reconfigure",
             description_placeholders=_model_placeholders(self.model_info),
             data_schema=self.add_suggested_values_to_schema(
-                _battery_schema(None, include_name=True), self.data
+                _battery_schema(
+                    None,
+                    include_name=True,
+                    threshold_groups=_configured_threshold_groups(
+                        self._get_entry().options
+                    ),
+                ),
+                self.data,
             ),
             errors=errors,
         )

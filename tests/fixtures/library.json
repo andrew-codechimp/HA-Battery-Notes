@@ -119,6 +119,12 @@
       "model": "Middle",
       "model_match_method": "contains",
       "battery_type": "CR2032"
+    },
+    {
+      "manufacturer": "Test Manufacturer",
+      "model": "Threshold sensor",
+      "battery_type": "AA",
+      "battery_low_threshold": 35
     }
   ]
 }
