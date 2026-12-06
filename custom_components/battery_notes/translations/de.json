@@ -210,7 +210,16 @@
             },
             "threshold_groups": {
                 "data": {
-                    "group_id": "Bestehende Gruppe bearbeiten",
+                    "threshold_group_action": "Aktion"
+                },
+                "data_description": {
+                    "threshold_group_action": "Eine neue Gruppe erstellen oder eine bestehende Gruppe zum Bearbeiten auswählen."
+                },
+                "description": "Wähle, ob eine neue Schwellwertgruppe erstellt oder eine bestehende Gruppe bearbeitet werden soll.",
+                "title": "Schwellwertgruppen verwalten"
+            },
+            "threshold_group_edit": {
+                "data": {
                     "group_name": "Gruppenname",
                     "group_threshold": "Schwellwert für niedrigen Batteriestand",
                     "group_increase_threshold": "Schwellwert für Batterieanstieg",
@@ -219,10 +228,10 @@
                 "data_description": {
                     "group_name": "Bei einer neuen Gruppe erforderlich. Leer lassen, um den bisherigen Namen beizubehalten.",
                     "group_threshold": "Bei einer neuen Gruppe erforderlich. Leer lassen, um den bisherigen Schwellwert beizubehalten.",
-                    "group_increase_threshold": "0 verwendet den globalen Standard. Wähle eine Gruppe aus und bestätige, um ihre aktuellen Werte zum Bearbeiten anzuzeigen.",
+                    "group_increase_threshold": "0 verwendet den globalen Standard.",
                     "delete_group": "Beim Löschen werden die Gruppenzuweisungen aller Batterie-Notizen entfernt."
                 },
-                "description": "Für eine neue Gruppe keinen Eintrag auswählen und Namen sowie Schwellwerte eingeben. Wähle eine Gruppe aus und bestätige, um ihre aktuellen Werte vor dem Bearbeiten oder Löschen anzuzeigen.",
+                "description": "Gib die Gruppendetails ein. Beim Bearbeiten einer bestehenden Gruppe sind ihre aktuellen Werte vorbelegt.",
                 "title": "Schwellwertgruppen verwalten"
             },
             "bulk_update": {
@@ -246,6 +255,8 @@
             "group_details_required": "Gib einen Gruppennamen, einen Schwellwert für niedrigen Batteriestand von 1 bis 99 und einen Schwellwert für den Batterieanstieg von 0 bis 99 ein.",
             "duplicate_group_name": "Eine Schwellwertgruppe mit diesem Namen existiert bereits.",
             "unknown_group": "Die ausgewählte Schwellwertgruppe existiert nicht mehr.",
+            "select_group_to_edit": "Wähle eine bestehende Gruppe zum Bearbeiten aus.",
+            "select_threshold_group_action": "Wähle aus, ob eine Schwellwertgruppe erstellt oder bearbeitet werden soll.",
             "select_group_to_delete": "Wähle vor dem Löschen eine bestehende Gruppe aus.",
             "select_battery_notes": "Wähle mindestens eine gültige Batterie-Notiz aus.",
             "select_threshold_group": "Wähle eine gültige Schwellwertgruppe für die Zuweisung aus.",
@@ -437,6 +448,11 @@
         }
     },
     "selector": {
+        "threshold_group_action": {
+            "options": {
+                "__create_group__": "Neue Gruppe erstellen"
+            }
+        },
         "battery_low_threshold_group_action": {
             "options": {
                 "__keep__": "Aktuelle Gruppe beibehalten",

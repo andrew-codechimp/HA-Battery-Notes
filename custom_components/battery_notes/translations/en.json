@@ -216,7 +216,16 @@
             },
             "threshold_groups": {
                 "data": {
-                    "group_id": "Edit existing group",
+                    "threshold_group_action": "Action"
+                },
+                "data_description": {
+                    "threshold_group_action": "Create a new group or select an existing group to edit."
+                },
+                "description": "Choose whether to create a new threshold group or edit an existing one.",
+                "title": "Manage threshold groups"
+            },
+            "threshold_group_edit": {
+                "data": {
                     "group_name": "Group name",
                     "group_threshold": "Group low threshold",
                     "group_increase_threshold": "Group battery increase threshold",
@@ -225,10 +234,10 @@
                 "data_description": {
                     "group_name": "Required for a new group. Leave blank to keep the selected group's name.",
                     "group_threshold": "Required for a new group. Leave blank to keep the selected group's threshold.",
-                    "group_increase_threshold": "0 uses the integration-wide default. Select a group and submit to load its current values for editing.",
+                    "group_increase_threshold": "0 uses the integration-wide default.",
                     "delete_group": "Deleting a group removes its assignment from all battery notes."
                 },
-                "description": "To create a group, leave the existing group unselected and enter a name and thresholds. Select a group and submit to display its current values before editing or deleting it.",
+                "description": "Enter the group details. When editing an existing group, its current values are prefilled.",
                 "title": "Manage threshold groups"
             },
             "bulk_update": {
@@ -252,6 +261,8 @@
             "group_details_required": "Enter a group name, a low threshold from 1 to 99, and an increase threshold from 0 to 99.",
             "duplicate_group_name": "A threshold group with this name already exists.",
             "unknown_group": "The selected threshold group no longer exists.",
+            "select_group_to_edit": "Select an existing group to edit.",
+            "select_threshold_group_action": "Choose whether to create or edit a threshold group.",
             "select_group_to_delete": "Select an existing group before deleting it.",
             "select_battery_notes": "Select at least one valid battery note.",
             "select_threshold_group": "Select a valid threshold group to assign.",
@@ -262,6 +273,11 @@
         }
     },
     "selector": {
+        "threshold_group_action": {
+            "options": {
+                "__create_group__": "Create a new group"
+            }
+        },
         "battery_low_threshold_group_action": {
             "options": {
                 "__keep__": "Keep current group",

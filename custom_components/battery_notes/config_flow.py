@@ -84,6 +84,8 @@ _GROUP_NAME = "group_name"
 _GROUP_THRESHOLD = "group_threshold"
 _GROUP_INCREASE_THRESHOLD = "group_increase_threshold"
 _GROUP_DELETE = "delete_group"
+_GROUP_ACTION = "threshold_group_action"
+_GROUP_ACTION_CREATE = "__create_group__"
 _BULK_SUBENTRIES = "subentries"
 _BULK_GROUP_ACTION = "group_action"
 
@@ -763,24 +765,64 @@ class OptionsFlowHandler(OptionsFlow):
     async def async_step_threshold_groups(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Create, edit, or remove a reusable battery threshold group."""
+        """Choose whether to create or edit a reusable battery threshold group."""
         errors: dict[str, str] = {}
         groups = _configured_threshold_groups(self.config_entry.options)
-        selected_group_id = (
-            user_input.get(_GROUP_ID) if user_input is not None else None
+        if user_input is not None:
+            selected = user_input.get(_GROUP_ACTION)
+            if selected == _GROUP_ACTION_CREATE:
+                self._threshold_group_edit_id = None
+                return self._async_show_threshold_group_edit_form(groups)
+            if not isinstance(selected, str) or selected not in groups:
+                errors["base"] = "select_threshold_group_action"
+            else:
+                self._threshold_group_edit_id = selected
+                return self._async_show_threshold_group_edit_form(groups, selected)
+
+        options = [
+            {
+                "value": _GROUP_ACTION_CREATE,
+                "label": "Create a new group",
+            }
+        ]
+        options.extend(
+            {
+                "value": group_id,
+                "label": str(group.get("name", group_id)),
+            }
+            for group_id, group in groups.items()
         )
-        selected_group = groups.get(selected_group_id, {})
+        fields: dict[probatio.Marker, Any] = {
+            probatio.Required(_GROUP_ACTION): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=options,
+                    translation_key="threshold_group_action",
+                )
+            )
+        }
+        return self.async_show_form(
+            step_id="threshold_groups",
+            data_schema=probatio.Schema(fields),
+            errors=errors,
+        )
+
+    async def async_step_threshold_group_edit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Create or edit a threshold group with prefilled values."""
+        groups = _configured_threshold_groups(self.config_entry.options)
+        selected_group_id = getattr(self, "_threshold_group_edit_id", None)
+        errors: dict[str, str] = {}
 
         if user_input is not None:
-            if (
-                selected_group
-                and not user_input.get(_GROUP_NAME)
-                and user_input.get(_GROUP_THRESHOLD) is None
-                and not user_input.get(_GROUP_DELETE)
-            ):
-                return self._async_show_threshold_groups_form(groups, selected_group_id)
+            input_for_update = dict(user_input)
+            if selected_group_id is not None:
+                input_for_update[_GROUP_ID] = selected_group_id
+                error, deleted_group = _update_threshold_group(groups, input_for_update)
+            else:
+                error = _save_threshold_group(groups, None, input_for_update)
+                deleted_group = None
 
-            error, deleted_group = _update_threshold_group(groups, user_input)
             if error:
                 errors["base"] = error
             elif deleted_group:
@@ -806,9 +848,11 @@ class OptionsFlowHandler(OptionsFlow):
                     },
                 )
 
-        return self._async_show_threshold_groups_form(groups, selected_group_id, errors)
+        return self._async_show_threshold_group_edit_form(
+            groups, selected_group_id, errors
+        )
 
-    def _async_show_threshold_groups_form(
+    def _async_show_threshold_group_edit_form(
         self,
         groups: dict[str, dict[str, Any]],
         selected_group_id: str | None = None,
@@ -853,29 +897,13 @@ class OptionsFlowHandler(OptionsFlow):
                     min=0, max=99, mode=selector.NumberSelectorMode.BOX
                 )
             ),
-            probatio.Optional(_GROUP_DELETE, default=False): (
-                selector.BooleanSelector()
-            ),
         }
-        if groups:
-            group_options = [
-                {
-                    "value": group_id,
-                    "label": str(group.get("name", group_id)),
-                }
-                for group_id, group in groups.items()
-                if selected_group_id is None or group_id == selected_group_id
-            ]
-            group_marker = (
-                probatio.Optional(_GROUP_ID, default=selected_group_id)
-                if selected_group_id
-                else probatio.Optional(_GROUP_ID)
-            )
-            fields[group_marker] = selector.SelectSelector(
-                selector.SelectSelectorConfig(options=group_options)
+        if selected_group_id is not None:
+            fields[probatio.Optional(_GROUP_DELETE, default=False)] = (
+                selector.BooleanSelector()
             )
         return self.async_show_form(
-            step_id="threshold_groups",
+            step_id="threshold_group_edit",
             data_schema=probatio.Schema(fields),
             errors=errors or {},
         )

@@ -234,6 +234,12 @@ async def test_create_threshold_group(
     mock_config_entry.add_to_hass(hass)
     result = await _open_options_step(hass, mock_config_entry, "threshold_groups")
     assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={"threshold_group_action": "__create_group__"},
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "threshold_group_edit"
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
@@ -273,12 +279,20 @@ async def test_edit_threshold_group(
         },
     )
     result = await _open_options_step(hass, mock_config_entry, "threshold_groups")
+    schema = result["data_schema"].schema
+    action_selector = next(
+        value for key, value in schema.items() if key.schema == "threshold_group_action"
+    )
+    assert action_selector.config["translation_key"] == "threshold_group_action"
+    assert all(isinstance(option, dict) for option in action_selector.config["options"])
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        user_input={"group_id": "door-sensors"},
+        user_input={"threshold_group_action": "door-sensors"},
     )
     assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "threshold_group_edit"
+
     schema = result["data_schema"].schema
     suggested_values = {
         key.schema: get_schema_suggested_value(schema, key) for key in schema
@@ -296,7 +310,6 @@ async def test_edit_threshold_group(
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         user_input={
-            "group_id": "door-sensors",
             "group_name": "Door sensors",
             "group_threshold": 31,
             "group_increase_threshold": 51,
@@ -344,7 +357,13 @@ async def test_delete_threshold_group_clears_note_assignments(
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        user_input={"group_id": "door-sensors", "delete_group": True},
+        user_input={"threshold_group_action": "door-sensors"},
+    )
+    assert result["type"] is FlowResultType.FORM
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={"delete_group": True},
     )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
