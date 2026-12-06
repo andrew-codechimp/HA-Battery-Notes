@@ -6,7 +6,7 @@ import copy
 import logging
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Any
+from typing import Any, TypeGuard
 from uuid import uuid4
 
 import probatio
@@ -340,7 +340,7 @@ def _configured_threshold_groups(
     }
 
 
-def _is_valid_threshold(value: Any, minimum: int) -> bool:
+def _is_valid_threshold(value: Any, minimum: int) -> TypeGuard[int | float]:
     """Validate an integer threshold between the given minimum and 99."""
     return (
         isinstance(value, (int, float))
@@ -497,16 +497,15 @@ def _battery_schema(
                 CONF_BATTERY_LOW_THRESHOLD_GROUP,
                 default=data[CONF_BATTERY_LOW_THRESHOLD_GROUP],
             )
+        group_options: list[selector.SelectOptionDict] = [
+            {
+                "value": group_id,
+                "label": str(group.get("name", group_id)),
+            }
+            for group_id, group in threshold_groups.items()
+        ]
         fields[group_marker] = selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=[
-                    {
-                        "value": group_id,
-                        "label": str(group.get("name", group_id)),
-                    }
-                    for group_id, group in threshold_groups.items()
-                ]
-            )
+            selector.SelectSelectorConfig(options=group_options)
         )
     return probatio.Schema(fields)
 
@@ -779,7 +778,7 @@ class OptionsFlowHandler(OptionsFlow):
                 self._threshold_group_edit_id = selected
                 return self._async_show_threshold_group_edit_form(groups, selected)
 
-        options = [
+        options: list[selector.SelectOptionDict] = [
             {
                 "value": _GROUP_ACTION_CREATE,
                 "label": "Create a new group",
@@ -861,38 +860,22 @@ class OptionsFlowHandler(OptionsFlow):
         """Show threshold group fields, prefilling the selected group's values."""
         if selected_group_id not in groups:
             selected_group_id = None
-        selected_group = groups.get(selected_group_id, {})
-        name_marker = (
-            probatio.Optional(_GROUP_NAME, default=str(selected_group.get("name", "")))
-            if selected_group
-            else probatio.Optional(_GROUP_NAME)
-        )
-        threshold_marker = (
-            probatio.Optional(_GROUP_THRESHOLD, default=selected_group.get("threshold"))
-            if selected_group
-            else probatio.Optional(_GROUP_THRESHOLD)
-        )
-        increase_threshold_marker = (
-            probatio.Optional(
-                _GROUP_INCREASE_THRESHOLD,
-                default=selected_group.get("increase_threshold", 0),
-            )
-            if selected_group
-            else probatio.Optional(_GROUP_INCREASE_THRESHOLD, default=0)
+        selected_group = (
+            groups[selected_group_id] if selected_group_id is not None else {}
         )
         fields: dict[probatio.Marker, Any] = {
-            name_marker: selector.TextSelector(
+            probatio.Optional(_GROUP_NAME): selector.TextSelector(
                 selector.TextSelectorConfig(
                     type=selector.TextSelectorType.TEXT,
                     autocomplete="off",
                 )
             ),
-            threshold_marker: selector.NumberSelector(
+            probatio.Optional(_GROUP_THRESHOLD): selector.NumberSelector(
                 selector.NumberSelectorConfig(
                     min=1, max=99, mode=selector.NumberSelectorMode.BOX
                 )
             ),
-            increase_threshold_marker: selector.NumberSelector(
+            probatio.Optional(_GROUP_INCREASE_THRESHOLD): selector.NumberSelector(
                 selector.NumberSelectorConfig(
                     min=0, max=99, mode=selector.NumberSelectorMode.BOX
                 )
@@ -902,9 +885,19 @@ class OptionsFlowHandler(OptionsFlow):
             fields[probatio.Optional(_GROUP_DELETE, default=False)] = (
                 selector.BooleanSelector()
             )
+        data_schema = self.add_suggested_values_to_schema(
+            probatio.Schema(fields),
+            {
+                _GROUP_NAME: selected_group.get("name", ""),
+                _GROUP_THRESHOLD: selected_group.get("threshold"),
+                _GROUP_INCREASE_THRESHOLD: selected_group.get("increase_threshold", 0),
+            }
+            if selected_group
+            else {},
+        )
         return self.async_show_form(
             step_id="threshold_group_edit",
-            data_schema=probatio.Schema(fields),
+            data_schema=data_schema,
             errors=errors or {},
         )
 
@@ -969,16 +962,17 @@ class OptionsFlowHandler(OptionsFlow):
         group_actions = [_GROUP_KEEP, _GROUP_CLEAR]
         if threshold_groups:
             group_actions.append(_GROUP_ASSIGN)
+        subentry_options: list[selector.SelectOptionDict] = [
+            {
+                "value": subentry.subentry_id,
+                "label": subentry.title,
+            }
+            for subentry in battery_notes
+        ]
         fields = {
             probatio.Required(_BULK_SUBENTRIES): selector.SelectSelector(
                 selector.SelectSelectorConfig(
-                    options=[
-                        {
-                            "value": subentry.subentry_id,
-                            "label": subentry.title,
-                        }
-                        for subentry in battery_notes
-                    ],
+                    options=subentry_options,
                     multiple=True,
                 )
             ),
@@ -999,17 +993,16 @@ class OptionsFlowHandler(OptionsFlow):
             ),
         }
         if threshold_groups:
+            group_options: list[selector.SelectOptionDict] = [
+                {
+                    "value": group_id,
+                    "label": str(group.get("name", group_id)),
+                }
+                for group_id, group in threshold_groups.items()
+            ]
             fields[probatio.Optional(CONF_BATTERY_LOW_THRESHOLD_GROUP)] = (
                 selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=[
-                            {
-                                "value": group_id,
-                                "label": str(group.get("name", group_id)),
-                            }
-                            for group_id, group in threshold_groups.items()
-                        ]
-                    )
+                    selector.SelectSelectorConfig(options=group_options)
                 )
             )
         return self.async_show_form(

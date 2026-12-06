@@ -197,6 +197,9 @@ async def test_update_options(
 
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     result = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"next_step_id": "settings"}
+    )
+    result = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input=deepcopy(CUSTOM_OPTIONS)
     )
     await hass.async_block_till_done()
@@ -223,6 +226,9 @@ async def test_update_options_clear_user_library(
     del options[CONF_ADVANCED_SETTINGS][CONF_USER_LIBRARY]
 
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"next_step_id": "settings"}
+    )
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input=options
     )

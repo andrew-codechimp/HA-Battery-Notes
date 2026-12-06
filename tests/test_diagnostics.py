@@ -214,6 +214,7 @@ async def test_library_match(
         "hw_version": "Rev2",
         "battery_type": "CR2032",
         "battery_quantity": 4,
+        "battery_low_threshold": 0,
     }
 
 
