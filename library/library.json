@@ -1774,6 +1774,13 @@
         },
         {
             "manufacturer": "Aqara",
+            "model": "Radiator thermostat W600",
+            "model_id": "WT-A03E",
+            "battery_type": "AA",
+            "battery_quantity": 2
+        },
+        {
+            "manufacturer": "Aqara",
             "model": "Roller shade driver E1",
             "model_id": "ZNJLBL01LM",
             "battery_type": "Rechargeable"
@@ -13998,13 +14005,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "Aqara",
-            "model": "Radiator thermostat W600",
-            "model_id": "WT-A03E",
-            "battery_type": "AA",
-            "battery_quantity": 2
         }
     ]
 }
