@@ -6260,6 +6260,11 @@
         },
         {
             "manufacturer": "IKEA of Sweden",
+            "model": "RODRET wireless dimmer",
+            "battery_type": "AAA"
+        },
+        {
+            "manufacturer": "IKEA of Sweden",
             "model": "SOMRIG shortcut button",
             "battery_type": "AAA"
         },
@@ -13987,11 +13992,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "IKEA of Sweden",
-            "model": "RODRET wireless dimmer",
-            "battery_type": "AAA"
         }
     ]
 }

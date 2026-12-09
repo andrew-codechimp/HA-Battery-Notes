@@ -1,4 +1,4 @@
-## 2407 Devices in library
+## 2408 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1084,6 +1084,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |IKEA of Sweden                                  |PRAKTLYSING cellular blind                                                                    |Rechargeable              |                                                                                      |
 |IKEA of Sweden                                  |Remote Control N2                                                                             |2× AAA                    |                                                                                      |
 |IKEA of Sweden                                  |RODRET Dimmer                                                                                 |AAA                       |                                                                                      |
+|IKEA of Sweden                                  |RODRET wireless dimmer                                                                        |AAA                       |                                                                                      |
 |IKEA of Sweden                                  |SOMRIG shortcut button                                                                        |AAA                       |                                                                                      |
 |IKEA of Sweden                                  |SYMFONISK Sound Controller                                                                    |CR2032                    |                                                                                      |
 |IKEA of Sweden                                  |SYMFONISK sound remote gen2                                                                   |2× AAA                    |                                                                                      |
