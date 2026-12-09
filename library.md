@@ -1,4 +1,4 @@
-## 2408 Devices in library
+## 2409 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1309,6 +1309,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Netatmo                                         |Smart Rain Gauge                                                                              |2× AAA                    |                                                                                      |
 |Netatmo                                         |Smart Thermostat                                                                              |3× AAA                    |                                                                                      |
 |Netatmo                                         |Smart Valve                                                                                   |2× AA                     |                                                                                      |
+|Netatmo                                         |Tag                                                                                           |2× AAA                    |                                                                                      |
 |Netatmo                                         |VELUX Sensor                                                                                  |3× AA                     |                                                                                      |
 |Nexia Home Intelligence                         |ZSENS930                                                                                      |2× AAA                    |                                                                                      |
 |Nexturn                                         |Door_Sensor                                                                                   |CR123A                    |                                                                                      |
