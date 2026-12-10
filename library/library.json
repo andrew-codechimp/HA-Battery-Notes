@@ -9225,6 +9225,13 @@
             "battery_type": "CR2032"
         },
         {
+            "manufacturer": "Shenzhen Forever Young Technology",
+            "model": "Temperature and humidity sensor",
+            "model_id": "UZ-05T",
+            "battery_type": "AAA",
+            "battery_quantity": 2
+        },
+        {
             "manufacturer": "Shenzhen Heiman Technology Co., Ltd.",
             "model": "HS1HT-Z",
             "battery_type": "CR2450"
@@ -14005,13 +14012,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "Shenzhen Forever Young Technology",
-            "model": "Temperature and humidity sensor",
-            "model_id": "UZ-05T",
-            "battery_type": "AAA",
-            "battery_quantity": 2
         }
     ]
 }

@@ -1,4 +1,4 @@
-## 2410 Devices in library
+## 2411 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1601,6 +1601,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Shelly                                          |Shelly Valve                                                                                  |Rechargeable              |                                                                                      |
 |Shelly                                          |SNSN-0013A                                                                                    |4× AA                     |                                                                                      |
 |Shelly Europe Ltd.                              |QNDW-002C                                                                                     |CR2032                    |                                                                                      |
+|Shenzhen Forever Young Technology               |Temperature and humidity sensor                                                               |2× AAA                    |UZ-05T                                                                                |
 |Shenzhen Heiman Technology Co., Ltd.            |HS1HT-Z                                                                                       |CR2450                    |                                                                                      |
 |Shenzhen Heiman Technology Co., Ltd.            |HS1SA-Z                                                                                       |CR123A                    |                                                                                      |
 |Shenzhen Heiman Technology Co., Ltd.            |Smoke Detector (HS1SA-Z)                                                                      |CR123A                    |                                                                                      |
