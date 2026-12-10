@@ -59,7 +59,10 @@ from .const import (
     CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
     CONF_DEVICE_NAME,
     CONF_ENABLE_AUTODISCOVERY,
+    CONF_ENABLE_BATTERY_TYPE,
     CONF_ENABLE_REPLACED,
+    CONF_ENABLE_REPLACED_BUTTON,
+    CONF_ENABLE_REPLACED_SENSOR,
     CONF_FILTER_OUTLIERS,
     CONF_HIDE_BATTERY,
     CONF_HIDE_BATTERY_LOW,
@@ -71,6 +74,7 @@ from .const import (
     CONF_SHOW_ALL_DEVICES,
     CONF_SOURCE_ENTITY_ID,
     CONF_USER_LIBRARY,
+    CONFIG_VERSION,
     DEFAULT_BATTERY_INCREASE_THRESHOLD,
     DEFAULT_BATTERY_LOW_THRESHOLD,
     DOMAIN,
@@ -179,19 +183,20 @@ async def async_setup_entry(
         CONF_AUTO_REPLACE_BATTERY, False
     )
 
-    domain_config.enable_autodiscovery = config_entry.options[CONF_ADVANCED_SETTINGS][
-        CONF_ENABLE_AUTODISCOVERY
+    advanced_settings = config_entry.options[CONF_ADVANCED_SETTINGS]
+    domain_config.enable_autodiscovery = advanced_settings[CONF_ENABLE_AUTODISCOVERY]
+    domain_config.enable_replaced_button = advanced_settings[
+        CONF_ENABLE_REPLACED_BUTTON
     ]
-    domain_config.enable_replaced = config_entry.options[CONF_ADVANCED_SETTINGS][
-        CONF_ENABLE_REPLACED
+    domain_config.enable_replaced_sensor = advanced_settings[
+        CONF_ENABLE_REPLACED_SENSOR
     ]
-    domain_config.hide_battery_low = config_entry.options[CONF_ADVANCED_SETTINGS].get(
-        CONF_HIDE_BATTERY_LOW, False
+    domain_config.enable_battery_type = advanced_settings.get(
+        CONF_ENABLE_BATTERY_TYPE, True
     )
+    domain_config.hide_battery_low = advanced_settings.get(CONF_HIDE_BATTERY_LOW, False)
     # The options form omits the optional user library when it is cleared
-    domain_config.user_library = config_entry.options[CONF_ADVANCED_SETTINGS].get(
-        CONF_USER_LIBRARY, ""
-    )
+    domain_config.user_library = advanced_settings.get(CONF_USER_LIBRARY, "")
 
     config_entry.runtime_data = BatteryNotesData(
         domain_config=domain_config,
@@ -531,10 +536,8 @@ async def async_migrate_entry(
         config_entry.minor_version,
     )
 
-    if config_entry.version < 5 and config_entry.source == SOURCE_IGNORE:
-        hass.config_entries.async_update_entry(
-            config_entry, version=5, title=config_entry.title
-        )
+    if config_entry.version < CONFIG_VERSION and config_entry.source == SOURCE_IGNORE:
+        hass.config_entries.async_update_entry(config_entry, version=CONFIG_VERSION)
         return
 
     if config_entry.version == 3:
@@ -591,6 +594,18 @@ async def async_migrate_entry(
                     )
         await store.async_save()
         hass.config_entries.async_update_entry(config_entry, version=5)
+
+    if config_entry.version == 5:
+        options = config_entry.options
+        advanced_settings = dict(options.get(CONF_ADVANCED_SETTINGS, {}))
+        enable_replaced = advanced_settings.pop(CONF_ENABLE_REPLACED, True)
+        advanced_settings.setdefault(CONF_ENABLE_REPLACED_SENSOR, enable_replaced)
+        advanced_settings.setdefault(CONF_ENABLE_REPLACED_BUTTON, enable_replaced)
+        hass.config_entries.async_update_entry(
+            config_entry,
+            version=CONFIG_VERSION,
+            options={**options, CONF_ADVANCED_SETTINGS: advanced_settings},
+        )
 
 
 async def _async_reload_changed_subentries(

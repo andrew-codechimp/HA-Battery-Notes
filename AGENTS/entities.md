@@ -52,8 +52,10 @@ Read when adding entities or changing source selection, device association, uniq
   config migration also adopts linked `INTEGRATION`-hidden sources when hiding
   is enabled. Setup restores tracked sources when the
   hide option is disabled or the source changes, even if wrappers are disabled.
-- `enable_replaced` controls default registry enablement for replacement entities;
-  it does not overwrite existing user enable/disable choices.
+- `enable_replaced_sensor` and `enable_replaced_button` set separate registry
+  defaults for new replacement entities. Battery+ and Battery Low always expose
+  the last-replaced attribute. The one-time apply option updates existing registry
+  entries and preserves entities disabled by the user.
 
 ## Related guidance
 

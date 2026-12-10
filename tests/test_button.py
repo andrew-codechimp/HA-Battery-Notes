@@ -15,7 +15,7 @@ from custom_components.battery_notes.const import (
     ATTR_NOTE,
     ATTR_SOURCE_ENTITY_ID,
     CONF_ADVANCED_SETTINGS,
-    CONF_ENABLE_REPLACED,
+    CONF_ENABLE_REPLACED_BUTTON,
     CONF_SOURCE_ENTITY_ID,
     DOMAIN,
     EVENT_BATTERY_REPLACED,
@@ -76,7 +76,7 @@ async def test_entities(
 
 @pytest.mark.parametrize(
     "mock_config_entry",
-    [{CONF_ADVANCED_SETTINGS: {CONF_ENABLE_REPLACED: False}}],
+    [{CONF_ADVANCED_SETTINGS: {CONF_ENABLE_REPLACED_BUTTON: False}}],
     indirect=True,
 )
 async def test_disabled_by_default(
@@ -84,7 +84,7 @@ async def test_disabled_by_default(
     battery_note_config_entry: MockConfigEntry,
     entity_registry: er.EntityRegistry,
 ) -> None:
-    """Test disabling replacement tracking leaves the button disabled in the registry."""
+    """Test the button can default to disabled in the registry."""
     with patch("custom_components.battery_notes.PLATFORMS", [Platform.BUTTON]):
         await setup_integration(hass, battery_note_config_entry)
 

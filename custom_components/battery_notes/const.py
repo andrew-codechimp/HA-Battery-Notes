@@ -1,13 +1,13 @@
 """Constants for battery_notes."""
 
 from logging import Logger, getLogger
-from typing import Final
 
 from homeassistant.const import Platform
 
 LOGGER: Logger = getLogger(__package__)
 
 MIN_HA_VERSION = "2026.12.0"
+CONFIG_VERSION = 6
 
 DOMAIN = "battery_notes"
 NAME = "Battery Notes"
@@ -36,7 +36,10 @@ CONF_MANUFACTURER = "manufacturer"
 CONF_DEVICE_NAME = "device_name"
 CONF_INTEGRATION_NAME = "integration_name"
 CONF_SHOW_ALL_DEVICES = "show_all_devices"
+CONF_ENABLE_BATTERY_TYPE = "enable_battery_type"
 CONF_ENABLE_REPLACED = "enable_replaced"
+CONF_ENABLE_REPLACED_BUTTON = "enable_replaced_button"
+CONF_ENABLE_REPLACED_SENSOR = "enable_replaced_sensor"
 CONF_AUTO_REPLACE_BATTERY = "auto_replace_battery"
 CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD = "battery_increase_threshold"
 CONF_DEFAULT_BATTERY_LOW_THRESHOLD = "default_battery_low_threshold"
@@ -85,7 +88,7 @@ ISSUE_DEPRECATED_YAML = "deprecated_yaml"
 ISSUE_COMPOSITE_DEVICE_PREFIX = "composite_device_id_"
 ISSUE_MISSING_DEVICE_PREFIX = "missing_device_"
 
-PLATFORMS: Final = [
+PLATFORMS = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.SENSOR,

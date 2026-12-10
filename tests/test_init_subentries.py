@@ -12,7 +12,10 @@ from custom_components.battery_notes.common import (
     composite_device_issue_id,
     missing_device_issue_id,
 )
+from custom_components.battery_notes.config_flow import CONF_APPLY_ENABLE_SETTINGS
 from custom_components.battery_notes.const import (
+    ATTR_BATTERY_LAST_REPLACED,
+    ATTR_BATTERY_TYPE,
     CONF_ADVANCED_SETTINGS,
     CONF_BATTERY_INCREASE_THRESHOLD,
     CONF_BATTERY_LOW_TEMPLATE,
@@ -20,6 +23,9 @@ from custom_components.battery_notes.const import (
     CONF_BATTERY_PERCENTAGE_TEMPLATE,
     CONF_BATTERY_QUANTITY,
     CONF_BATTERY_TYPE,
+    CONF_ENABLE_BATTERY_TYPE,
+    CONF_ENABLE_REPLACED_BUTTON,
+    CONF_ENABLE_REPLACED_SENSOR,
     CONF_HIDE_BATTERY,
     CONF_NOTE,
     CONF_SOURCE_ENTITY_ID,
@@ -39,12 +45,17 @@ from syrupy.assertion import SnapshotAssertion
 from syrupy.filters import props
 
 from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
+from homeassistant.config_entries import (
+    RELOAD_AFTER_UPDATE_DELAY,
+    ConfigEntryState,
+    ConfigSubentry,
+)
 from homeassistant.const import (
     CONF_DEVICE_ID,
     EVENT_HOMEASSISTANT_START,
     PERCENTAGE,
     EntityStateAttribute,
+    Platform,
 )
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import (
@@ -360,6 +371,189 @@ async def test_setup_subentry(
         }
         for entry in entries
     } == snapshot(exclude=props("device_id"))
+
+
+@pytest.mark.parametrize("source_sensor", ["sensor"], indirect=True)
+@pytest.mark.parametrize(
+    ("enabled", "disabled_by"),
+    [
+        pytest.param(True, None, id="enabled"),
+        pytest.param(False, er.RegistryEntryDisabler.INTEGRATION, id="disabled"),
+    ],
+)
+async def test_battery_type_sensor_enabled_default(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    enabled: bool,
+    disabled_by: er.RegistryEntryDisabler | None,
+) -> None:
+    """Test the option only changes the registry default of the type sensor."""
+    mock_config_entry.add_to_hass(hass)
+    options = dict(mock_config_entry.options)
+    advanced_options = options[CONF_ADVANCED_SETTINGS]
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={
+            **options,
+            CONF_ADVANCED_SETTINGS: {
+                **advanced_options,
+                CONF_ENABLE_BATTERY_TYPE: enabled,
+            },
+        },
+    )
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    type_id = entity_registry.async_get_entity_id(
+        Platform.SENSOR, DOMAIN, "bn_door_battery_battery_type"
+    )
+    assert type_id is not None
+    assert entity_registry.async_get(type_id).disabled_by is disabled_by
+    assert (hass.states.get(type_id) is not None) is enabled
+
+    battery_plus_id = entity_registry.async_get_entity_id(
+        Platform.SENSOR, DOMAIN, "bn_door_battery_battery_plus"
+    )
+    assert battery_plus_id is not None
+    assert hass.states.get(battery_plus_id).attributes[ATTR_BATTERY_TYPE] == "AA"
+
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={
+            **options,
+            CONF_ADVANCED_SETTINGS: {
+                **advanced_options,
+                CONF_ENABLE_BATTERY_TYPE: not enabled,
+            },
+        },
+    )
+    await hass.async_block_till_done()
+
+    assert entity_registry.async_get(type_id).disabled_by is disabled_by
+    assert (hass.states.get(type_id) is not None) is enabled
+    assert hass.states.get(battery_plus_id).attributes[ATTR_BATTERY_TYPE] == "AA"
+
+
+@pytest.mark.parametrize("note_source", ["standalone-entity"], indirect=True)
+@pytest.mark.parametrize("source_sensor", ["sensor"], indirect=True)
+@pytest.mark.parametrize(
+    ("apply", "disablers"),
+    [
+        pytest.param(
+            False, (None, None, er.RegistryEntryDisabler.INTEGRATION), id="unchecked"
+        ),
+        pytest.param(
+            True, (None, er.RegistryEntryDisabler.INTEGRATION, None), id="checked"
+        ),
+        pytest.param(
+            True,
+            (er.RegistryEntryDisabler.USER, er.RegistryEntryDisabler.USER, None),
+            id="preserve-user-disabled",
+        ),
+    ],
+)
+async def test_apply_enable_settings_to_existing_notes(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    apply: bool,
+    disablers: tuple[
+        er.RegistryEntryDisabler | None,
+        er.RegistryEntryDisabler | None,
+        er.RegistryEntryDisabler | None,
+    ],
+) -> None:
+    """Test applying saved preferences and preserving manual disables."""
+    (
+        initial_timestamp_disabler,
+        expected_timestamp_disabler,
+        expected_button_disabler,
+    ) = disablers
+    entity_registry = er.async_get(hass)
+    mock_config_entry.add_to_hass(hass)
+    options = dict(mock_config_entry.options)
+    initial_advanced = {
+        **options[CONF_ADVANCED_SETTINGS],
+        CONF_ENABLE_REPLACED_BUTTON: False,
+        CONF_ENABLE_REPLACED_SENSOR: True,
+    }
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        options={**options, CONF_ADVANCED_SETTINGS: initial_advanced},
+    )
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    entities = {
+        entity.translation_key: entity.entity_id
+        for entity in er.async_entries_for_config_entry(
+            entity_registry, mock_config_entry.entry_id
+        )
+    }
+    button_id = entities["battery_replaced"]
+    timestamp_id = entities["battery_last_replaced"]
+    type_id = entities["battery_type"]
+    assert hass.states.get(button_id) is None
+    assert hass.states.get(timestamp_id) is not None
+    last_replaced = hass.states.get(entities["battery_plus"]).attributes[
+        ATTR_BATTERY_LAST_REPLACED
+    ]
+    entity_registry.async_update_entity(
+        timestamp_id, disabled_by=initial_timestamp_disabler
+    )
+
+    advanced_settings = {
+        **initial_advanced,
+        CONF_ENABLE_REPLACED_BUTTON: True,
+        CONF_ENABLE_REPLACED_SENSOR: False,
+        CONF_ENABLE_BATTERY_TYPE: False,
+    }
+    options[CONF_ADVANCED_SETTINGS] = advanced_settings
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], options
+    )
+    await hass.async_block_till_done()
+    assert (
+        entity_registry.async_get(button_id).disabled_by
+        is er.RegistryEntryDisabler.INTEGRATION
+    )
+    assert hass.states.get(type_id) is not None
+
+    saved_options = dict(mock_config_entry.options)
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            **saved_options,
+            CONF_ADVANCED_SETTINGS: {
+                **advanced_settings,
+                CONF_APPLY_ENABLE_SETTINGS: apply,
+            },
+        },
+    )
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=RELOAD_AFTER_UPDATE_DELAY))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    assert result["data"] == mock_config_entry.options == saved_options
+    assert CONF_APPLY_ENABLE_SETTINGS not in saved_options[CONF_ADVANCED_SETTINGS]
+    assert entity_registry.async_get(button_id).disabled_by is expected_button_disabler
+    assert (
+        entity_registry.async_get(timestamp_id).disabled_by
+        is expected_timestamp_disabler
+    )
+    assert (hass.states.get(button_id) is not None) is apply
+    assert (hass.states.get(type_id) is None) is apply
+    battery_plus = hass.states.get(entities["battery_plus"])
+    assert battery_plus.attributes[ATTR_BATTERY_TYPE] == "AA"
+    assert battery_plus.attributes[ATTR_BATTERY_LAST_REPLACED] == last_replaced
+    assert (
+        hass.states.get(entities["battery_low"]).attributes[ATTR_BATTERY_LAST_REPLACED]
+        == last_replaced
+    )
 
 
 @pytest.fixture
@@ -1174,12 +1368,12 @@ async def test_migrate_hidden_source_once(
     assert store.hidden_entities == {
         next(iter(mock_config_entry.subentries)): {source_sensor.id}
     }
-    assert mock_config_entry.version == 5
+    assert mock_config_entry.version == 6
     assert hass_storage[STORAGE_KEY]["data"]["hidden_entities"] == {
         next(iter(mock_config_entry.subentries)): [source_sensor.id]
     }
     await store.async_load()
-    assert mock_config_entry.version == 5
+    assert mock_config_entry.version == 6
 
     hass.config_entries.async_update_entry(
         mock_config_entry,
@@ -1237,7 +1431,7 @@ async def test_migrate_hidden_source_preserves_visibility(
     await hass.async_block_till_done()
     store = mock_config_entry.runtime_data.store
     assert store.hidden_entities == {}
-    assert mock_config_entry.version == 5
+    assert mock_config_entry.version == 6
     assert await hass.config_entries.async_remove(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert registry.async_get(source_sensor.entity_id).hidden_by is initial_hider

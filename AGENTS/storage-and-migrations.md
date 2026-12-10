@@ -16,7 +16,7 @@ directory under `.storage/battery_notes/`.
   history. Removal clears that ownership while preserving history. Config-entry
   migration from v4 to v5 adopts sources marked `INTEGRATION` hidden when
   `hide_battery` is on, using the source links saved in wrapper registry options.
-  It saves ownership before advancing the config version. New v5 entries do not
+  It saves ownership before advancing the config version. New entries do not
   adopt existing hiding; user-hidden sources are never claimed.
 - Use storage/coordinator methods to change history. Preserve timezone-aware
   datetimes and handling of naive legacy values.
@@ -28,9 +28,10 @@ directory under `.storage/battery_notes/`.
   their own explicit removal/reassociation behavior.
 - Store loading ignores unknown fields for compatibility with newer stored data.
   Its migration also repairs legacy datetime strings. Preserve those behaviors.
-- Config version is currently **5**. `async_migrate_integration` consolidates v1/v2
+- Config version is currently **6**. `async_migrate_integration` consolidates v1/v2
   entries into v3 subentries; `async_migrate_entry` moves v3 advanced settings into
-  their nested structure. Storage versioning is separate, currently **1.4**.
+  their nested structure and splits the v5 `enable_replaced` preference into the
+  sensor and button options. Storage versioning is separate, currently **1.4**.
 - Config migrations must preserve entity ownership, subentry associations, unique
   IDs, and supported user registry settings. Keep ignored entries and unsupported
   future config versions in mind.

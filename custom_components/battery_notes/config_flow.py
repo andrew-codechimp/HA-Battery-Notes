@@ -42,7 +42,9 @@ from .const import (
     CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
     CONF_DEVICE_NAME,
     CONF_ENABLE_AUTODISCOVERY,
-    CONF_ENABLE_REPLACED,
+    CONF_ENABLE_BATTERY_TYPE,
+    CONF_ENABLE_REPLACED_BUTTON,
+    CONF_ENABLE_REPLACED_SENSOR,
     CONF_FILTER_OUTLIERS,
     CONF_HIDE_BATTERY,
     CONF_HIDE_BATTERY_LOW,
@@ -57,6 +59,7 @@ from .const import (
     CONF_SHOW_ALL_DEVICES,
     CONF_SOURCE_ENTITY_ID,
     CONF_USER_LIBRARY,
+    CONFIG_VERSION,
     DEFAULT_BATTERY_INCREASE_THRESHOLD,
     DEFAULT_BATTERY_LOW_THRESHOLD,
     DOMAIN,
@@ -70,8 +73,7 @@ from .library_updater import LibraryUpdater
 _LOGGER = logging.getLogger(__name__)
 
 DOCUMENTATION_URL = "https://andrew-codechimp.github.io/HA-Battery-Notes/"
-
-CONFIG_VERSION = 5
+CONF_APPLY_ENABLE_SETTINGS = "apply_enable_settings"
 
 OPTIONS_SCHEMA = probatio.Schema(
     {
@@ -99,7 +101,18 @@ OPTIONS_SCHEMA = probatio.Schema(
                     probatio.Required(
                         CONF_ENABLE_AUTODISCOVERY
                     ): selector.BooleanSelector(),
-                    probatio.Required(CONF_ENABLE_REPLACED): selector.BooleanSelector(),
+                    probatio.Required(
+                        CONF_ENABLE_REPLACED_BUTTON
+                    ): selector.BooleanSelector(),
+                    probatio.Required(
+                        CONF_ENABLE_REPLACED_SENSOR
+                    ): selector.BooleanSelector(),
+                    probatio.Required(
+                        CONF_ENABLE_BATTERY_TYPE, default=True
+                    ): selector.BooleanSelector(),
+                    probatio.Optional(
+                        CONF_APPLY_ENABLE_SETTINGS, default=False
+                    ): selector.BooleanSelector(),
                     probatio.Required(
                         CONF_HIDE_BATTERY_LOW, default=False
                     ): selector.BooleanSelector(),
@@ -493,7 +506,9 @@ class BatteryNotesFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_AUTO_REPLACE_BATTERY: False,
                 CONF_ADVANCED_SETTINGS: {
                     CONF_ENABLE_AUTODISCOVERY: True,
-                    CONF_ENABLE_REPLACED: True,
+                    CONF_ENABLE_REPLACED_SENSOR: True,
+                    CONF_ENABLE_REPLACED_BUTTON: True,
+                    CONF_ENABLE_BATTERY_TYPE: True,
                     CONF_HIDE_BATTERY_LOW: False,
                     CONF_USER_LIBRARY: "",
                 },
@@ -602,7 +617,16 @@ class OptionsFlowHandler(OptionsFlowWithReload):
         """Manage the options."""
 
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            advanced_settings = user_input[CONF_ADVANCED_SETTINGS].copy()
+            if advanced_settings.pop(CONF_APPLY_ENABLE_SETTINGS, False):
+                self._async_apply_enable_settings(advanced_settings)
+            return self.async_create_entry(
+                data={**user_input, CONF_ADVANCED_SETTINGS: advanced_settings}
+            )
+
+        # Options can be opened before Home Assistant sets up the entry.
+        if self.config_entry.version < CONFIG_VERSION:
+            await self.config_entry.async_migrate(self.hass)
 
         return self.async_show_form(
             step_id="init",
@@ -611,6 +635,49 @@ class OptionsFlowHandler(OptionsFlowWithReload):
                 self.config_entry.options,
             ),
         )
+
+    @callback
+    def _async_apply_enable_settings(self, options: Mapping[str, Any]) -> None:
+        """Apply the submitted defaults to the registry entries of existing notes."""
+        config_entry = self.config_entry
+        if config_entry.disabled_by is not None:
+            return
+
+        preferences: dict[tuple[str, str | None], bool] = {
+            (Platform.BUTTON, "battery_replaced"): options[CONF_ENABLE_REPLACED_BUTTON],
+            (Platform.SENSOR, "battery_last_replaced"): options[
+                CONF_ENABLE_REPLACED_SENSOR
+            ],
+            (Platform.SENSOR, "battery_type"): options[CONF_ENABLE_BATTERY_TYPE],
+        }
+        note_ids = {
+            note.subentry_id
+            for note in config_entry.get_subentries_of_type(SUBENTRY_BATTERY_NOTE)
+        }
+        entity_registry = er.async_get(self.hass)
+        device_registry = dr.async_get(self.hass)
+        integration_disabled = er.RegistryEntryDisabler.INTEGRATION
+        for entity in er.async_entries_for_config_entry(
+            entity_registry, config_entry.entry_id
+        ):
+            if entity.config_subentry_id not in note_ids or entity.disabled_by not in (
+                None,
+                integration_disabled,
+            ):
+                continue
+            enabled = preferences.get((entity.domain, entity.translation_key))
+            if enabled is None or enabled == (entity.disabled_by is None):
+                continue
+            if (
+                enabled
+                and entity.device_id is not None
+                and (device := device_registry.async_get(entity.device_id)) is not None
+                and device.disabled
+            ):
+                continue
+            entity_registry.async_update_entity(
+                entity.entity_id, disabled_by=None if enabled else integration_disabled
+            )
 
 
 class BatteryNotesSubentryFlowHandler(ConfigSubentryFlow):

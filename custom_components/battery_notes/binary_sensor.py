@@ -165,20 +165,6 @@ class BatteryNotesBatteryLowBaseSensor(
 
     entity_description: BatteryNotesBinarySensorEntityDescription
 
-    def __init__(
-        self,
-        hass: HomeAssistant,
-        coordinator: BatteryNotesSubentryCoordinator,
-        entity_description: BatteryNotesBinarySensorEntityDescription,
-    ):
-        """Initialize the low battery binary sensor."""
-
-        super().__init__(
-            hass, entity_description=entity_description, coordinator=coordinator
-        )
-
-        self.enable_replaced = self.domain_config.enable_replaced
-
     _unrecorded_attributes = frozenset(
         {
             ATTR_BATTERY_INCREASE_THRESHOLD,
@@ -206,6 +192,7 @@ class BatteryNotesBatteryLowBaseSensor(
             ATTR_BATTERY_QUANTITY: self.coordinator.battery_quantity,
             ATTR_BATTERY_TYPE: self.coordinator.battery_type,
             ATTR_BATTERY_TYPE_AND_QUANTITY: self.coordinator.battery_type_and_quantity,
+            ATTR_BATTERY_LAST_REPLACED: self.coordinator.last_replaced,
             ATTR_BATTERY_LAST_REPORTED: (
                 self.coordinator.last_reported
                 if (
@@ -216,9 +203,6 @@ class BatteryNotesBatteryLowBaseSensor(
             ),
             ATTR_NOTE: self.coordinator.battery_note,
         }
-
-        if self.enable_replaced:
-            attrs[ATTR_BATTERY_LAST_REPLACED] = self.coordinator.last_replaced
 
         # Other attributes that should follow battery, attribute list is unsorted
         attrs[ATTR_DEVICE_ID] = self.coordinator.device_id or ""

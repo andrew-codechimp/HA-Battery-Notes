@@ -92,7 +92,9 @@ class BatteryNotesDomainConfig:
 
     enable_autodiscovery: bool = True
     show_all_devices: bool = False
-    enable_replaced: bool = True
+    enable_replaced_button: bool = True
+    enable_replaced_sensor: bool = True
+    enable_battery_type: bool = True
     hide_battery: bool = False
     hide_battery_low: bool = False
     round_battery: bool = False

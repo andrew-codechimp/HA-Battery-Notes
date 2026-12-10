@@ -1,14 +1,20 @@
 """Tests for the Battery Notes config and options flows."""
 
 import pytest
-from custom_components.battery_notes.config_flow import calc_config_attributes
+from custom_components.battery_notes.config_flow import (
+    CONF_APPLY_ENABLE_SETTINGS,
+    calc_config_attributes,
+)
 from custom_components.battery_notes.const import (
     CONF_ADVANCED_SETTINGS,
     CONF_AUTO_REPLACE_BATTERY,
     CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD,
     CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
     CONF_ENABLE_AUTODISCOVERY,
+    CONF_ENABLE_BATTERY_TYPE,
     CONF_ENABLE_REPLACED,
+    CONF_ENABLE_REPLACED_BUTTON,
+    CONF_ENABLE_REPLACED_SENSOR,
     CONF_HIDE_BATTERY,
     CONF_HIDE_BATTERY_LOW,
     CONF_ROUND_BATTERY,
@@ -55,7 +61,9 @@ async def test_user_flow(hass: HomeAssistant) -> None:
         CONF_AUTO_REPLACE_BATTERY: False,
         CONF_ADVANCED_SETTINGS: {
             CONF_ENABLE_AUTODISCOVERY: True,
-            CONF_ENABLE_REPLACED: True,
+            CONF_ENABLE_BATTERY_TYPE: True,
+            CONF_ENABLE_REPLACED_BUTTON: True,
+            CONF_ENABLE_REPLACED_SENSOR: True,
             CONF_HIDE_BATTERY_LOW: False,
             CONF_USER_LIBRARY: "",
         },
@@ -77,7 +85,14 @@ async def test_user_already_configured(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.parametrize(
-    "mock_config_entry", [{CONF_AUTO_REPLACE_BATTERY: True}], indirect=True
+    "mock_config_entry",
+    [
+        {
+            CONF_AUTO_REPLACE_BATTERY: True,
+            CONF_ADVANCED_SETTINGS: {CONF_ENABLE_BATTERY_TYPE: False},
+        }
+    ],
+    indirect=True,
 )
 async def test_options_suggested_values(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
@@ -92,7 +107,13 @@ async def test_options_suggested_values(
     assert result["errors"] is None
 
     schema = result["data_schema"].schema.copy()
-    advanced_schema = schema.pop(CONF_ADVANCED_SETTINGS).schema.schema
+    advanced_schema = schema.pop(CONF_ADVANCED_SETTINGS).schema.schema.copy()
+    apply_key = next(
+        key for key in advanced_schema if key.schema == CONF_APPLY_ENABLE_SETTINGS
+    )
+    assert apply_key.default() is False
+    assert apply_key.description is None
+    advanced_schema.pop(apply_key)
     expected_options = dict(mock_config_entry.options)
     expected_advanced_options = expected_options.pop(CONF_ADVANCED_SETTINGS)
 
@@ -104,13 +125,43 @@ async def test_options_suggested_values(
     } == expected_advanced_options
 
 
-async def test_options_auto_replace_default(
+async def test_options_migrate_unloaded_entry(
     hass: HomeAssistant, mock_config_entry: MockConfigEntry
 ) -> None:
-    """Test the default for an existing entry without an auto-replace option."""
+    """Test opening options before entry setup uses the config-entry migration."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        version=5,
+        options={
+            **mock_config_entry.options,
+            CONF_ADVANCED_SETTINGS: {CONF_ENABLE_REPLACED: False},
+        },
+    )
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+    assert mock_config_entry.version == 6
+    assert mock_config_entry.options[CONF_ADVANCED_SETTINGS] == {
+        CONF_ENABLE_REPLACED_BUTTON: False,
+        CONF_ENABLE_REPLACED_SENSOR: False,
+    }
+    advanced_schema = result["data_schema"].schema[CONF_ADVANCED_SETTINGS].schema.schema
+    assert {
+        key.schema: key.description["suggested_value"]
+        for key in advanced_schema
+        if key.schema in (CONF_ENABLE_REPLACED_BUTTON, CONF_ENABLE_REPLACED_SENSOR)
+    } == {CONF_ENABLE_REPLACED_BUTTON: False, CONF_ENABLE_REPLACED_SENSOR: False}
+
+
+async def test_options_defaults_for_existing_entry(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test defaults for options missing from an existing entry."""
     mock_config_entry.add_to_hass(hass)
     options = dict(mock_config_entry.options)
     assert CONF_AUTO_REPLACE_BATTERY not in options
+    assert CONF_ENABLE_BATTERY_TYPE not in options[CONF_ADVANCED_SETTINGS]
 
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     assert result["type"] is FlowResultType.FORM
@@ -122,7 +173,14 @@ async def test_options_auto_replace_default(
     )
     await hass.async_block_till_done()
 
-    expected_options = {**options, CONF_AUTO_REPLACE_BATTERY: False}
+    expected_options = {
+        **options,
+        CONF_AUTO_REPLACE_BATTERY: False,
+        CONF_ADVANCED_SETTINGS: {
+            **options[CONF_ADVANCED_SETTINGS],
+            CONF_ENABLE_BATTERY_TYPE: True,
+        },
+    }
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == expected_options
     assert mock_config_entry.options == expected_options
@@ -154,7 +212,9 @@ async def test_options(
         CONF_AUTO_REPLACE_BATTERY: not enabled,
         CONF_ADVANCED_SETTINGS: {
             CONF_ENABLE_AUTODISCOVERY: not enabled,
-            CONF_ENABLE_REPLACED: not enabled,
+            CONF_ENABLE_BATTERY_TYPE: not enabled,
+            CONF_ENABLE_REPLACED_BUTTON: enabled,
+            CONF_ENABLE_REPLACED_SENSOR: not enabled,
             CONF_HIDE_BATTERY_LOW: not enabled,
             CONF_USER_LIBRARY: "previous_library.json",
         },
@@ -174,7 +234,9 @@ async def test_options(
         CONF_AUTO_REPLACE_BATTERY: enabled,
         CONF_ADVANCED_SETTINGS: {
             CONF_ENABLE_AUTODISCOVERY: enabled,
-            CONF_ENABLE_REPLACED: enabled,
+            CONF_ENABLE_BATTERY_TYPE: enabled,
+            CONF_ENABLE_REPLACED_BUTTON: not enabled,
+            CONF_ENABLE_REPLACED_SENSOR: enabled,
             CONF_HIDE_BATTERY_LOW: enabled,
             CONF_USER_LIBRARY: user_library,
         },

@@ -101,6 +101,7 @@ async def async_setup_entry(
             key="battery_type",
             translation_key="battery_type",
             entity_category=EntityCategory.DIAGNOSTIC,
+            entity_registry_enabled_default=domain_config.enable_battery_type,
         )
 
         last_replaced_sensor_entity_description = BatteryNotesSensorEntityDescription(
@@ -110,7 +111,7 @@ async def async_setup_entry(
             translation_key="battery_last_replaced",
             entity_category=EntityCategory.DIAGNOSTIC,
             device_class=SensorDeviceClass.TIMESTAMP,
-            entity_registry_enabled_default=domain_config.enable_replaced,
+            entity_registry_enabled_default=domain_config.enable_replaced_sensor,
         )
 
         battery_plus_sensor_entity_description = BatteryNotesSensorEntityDescription(
@@ -152,7 +153,6 @@ async def async_setup_entry(
                     battery_plus_sensor_entity_description,
                     coordinator,
                     f"{subentry.unique_id}{battery_plus_sensor_entity_description.unique_id_suffix}",
-                    domain_config.enable_replaced,
                     domain_config.round_battery,
                     coordinator.battery_percentage_template,
                 )
@@ -166,7 +166,6 @@ async def async_setup_entry(
                     battery_plus_sensor_entity_description,
                     coordinator,
                     f"{subentry.unique_id}{battery_plus_sensor_entity_description.unique_id_suffix}",
-                    domain_config.enable_replaced,
                     domain_config.round_battery,
                 )
             )
@@ -337,7 +336,6 @@ class BatteryNotesBatteryPlusBaseSensor(BatteryNotesEntity, RestoreSensor):
         entity_description: BatteryNotesEntityDescription,
         coordinator: BatteryNotesSubentryCoordinator,
         unique_id: str,
-        enable_replaced: bool,
         round_battery: bool,
     ) -> None:
         # pylint: disable=unused-argument
@@ -349,7 +347,6 @@ class BatteryNotesBatteryPlusBaseSensor(BatteryNotesEntity, RestoreSensor):
         self.config_entry = config_entry
 
         self._attr_unique_id = unique_id
-        self.enable_replaced = enable_replaced
         self.round_battery = round_battery
 
         self._device_id = coordinator.device_id
@@ -385,9 +382,7 @@ class BatteryNotesBatteryPlusBaseSensor(BatteryNotesEntity, RestoreSensor):
         else:
             current_battery_level = None
 
-        current_last_replaced = (
-            self.coordinator.last_replaced if self.enable_replaced else None
-        )
+        current_last_replaced = self.coordinator.last_replaced
 
         if self._last_ha_state_write is not None:
             if (
@@ -418,12 +413,10 @@ class BatteryNotesBatteryPlusBaseSensor(BatteryNotesEntity, RestoreSensor):
             ATTR_BATTERY_INCREASE_THRESHOLD: self.coordinator.battery_increased_threshold,
             ATTR_BATTERY_LOW: self.coordinator.battery_low,
             ATTR_BATTERY_LOW_THRESHOLD: self.coordinator.battery_low_threshold,
+            ATTR_BATTERY_LAST_REPLACED: self.coordinator.last_replaced,
             ATTR_BATTERY_LAST_REPORTED: self.coordinator.last_reported,
             ATTR_BATTERY_LAST_REPORTED_LEVEL: self.coordinator.last_reported_level,
         }
-
-        if self.enable_replaced:
-            attrs[ATTR_BATTERY_LAST_REPLACED] = self.coordinator.last_replaced
 
         # Other attributes that should follow battery, attribute list is unsorted
         attrs[ATTR_DEVICE_ID] = self.coordinator.device_id or ""
@@ -449,7 +442,6 @@ class BatteryNotesBatteryPlusSensor(BatteryNotesBatteryPlusBaseSensor):
         entity_description: BatteryNotesEntityDescription,
         coordinator: BatteryNotesSubentryCoordinator,
         unique_id: str,
-        enable_replaced: bool,
         round_battery: bool,
     ) -> None:
         # pylint: disable=unused-argument
@@ -461,7 +453,6 @@ class BatteryNotesBatteryPlusSensor(BatteryNotesBatteryPlusBaseSensor):
             entity_description=entity_description,
             coordinator=coordinator,
             unique_id=unique_id,
-            enable_replaced=enable_replaced,
             round_battery=round_battery,
         )
 
@@ -671,7 +662,6 @@ class BatteryNotesBatteryPlusTemplateSensor(
         entity_description: BatteryNotesEntityDescription,
         coordinator: BatteryNotesSubentryCoordinator,
         unique_id: str,
-        enable_replaced: bool,
         round_battery: bool,
         battery_percentage_template: str,
     ) -> None:
@@ -684,7 +674,6 @@ class BatteryNotesBatteryPlusTemplateSensor(
             entity_description=entity_description,
             coordinator=coordinator,
             unique_id=unique_id,
-            enable_replaced=enable_replaced,
             round_battery=round_battery,
         )
         self._init_template_tracking(battery_percentage_template)

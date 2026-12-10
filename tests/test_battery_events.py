@@ -22,6 +22,7 @@ from custom_components.battery_notes.const import (
     CONF_BATTERY_TYPE,
     CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD,
     CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
+    CONF_ENABLE_REPLACED_SENSOR,
     CONF_FILTER_OUTLIERS,
     CONF_RETAIN_STATE,
     CONF_ROUND_BATTERY,
@@ -428,7 +429,14 @@ def threshold_note_entry(
 
 
 @pytest.mark.parametrize(
-    "mock_config_entry", [{CONF_AUTO_REPLACE_BATTERY: True}], indirect=True
+    "mock_config_entry",
+    [
+        {
+            CONF_AUTO_REPLACE_BATTERY: True,
+            CONF_ADVANCED_SETTINGS: {CONF_ENABLE_REPLACED_SENSOR: False},
+        }
+    ],
+    indirect=True,
 )
 @pytest.mark.parametrize("battery_note_source", ["device"])
 @pytest.mark.parametrize(
@@ -618,7 +626,14 @@ def binary_note_entry(
     ("mock_config_entry", "replacement_count"),
     [
         pytest.param({}, 0, id="manual"),
-        pytest.param({CONF_AUTO_REPLACE_BATTERY: True}, 1, id="automatic"),
+        pytest.param(
+            {
+                CONF_AUTO_REPLACE_BATTERY: True,
+                CONF_ADVANCED_SETTINGS: {CONF_ENABLE_REPLACED_SENSOR: False},
+            },
+            1,
+            id="automatic",
+        ),
     ],
     indirect=["mock_config_entry"],
 )

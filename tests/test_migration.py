@@ -5,6 +5,9 @@ from custom_components.battery_notes.const import (
     CONF_ADVANCED_SETTINGS,
     CONF_BATTERY_QUANTITY,
     CONF_BATTERY_TYPE,
+    CONF_ENABLE_REPLACED,
+    CONF_ENABLE_REPLACED_BUTTON,
+    CONF_ENABLE_REPLACED_SENSOR,
     DOMAIN,
     SUBENTRY_BATTERY_NOTE,
 )
@@ -59,7 +62,7 @@ async def test_migrate_legacy_entry(
 
     entries = hass.config_entries.async_entries(DOMAIN)
     assert len(entries) == 1
-    assert entries[0].version == 5
+    assert entries[0].version == 6
     subentries = list(entries[0].get_subentries_of_type(SUBENTRY_BATTERY_NOTE))
     assert len(subentries) == 1
     assert subentries[0].unique_id == f"bn_{battery_note_device.id}"
@@ -70,3 +73,52 @@ async def test_migrate_legacy_entry(
     assert CONF_ADVANCED_SETTINGS in subentries[0].data
     assert device_registry.async_get(helper_device.id) is None
     assert device_registry.async_get(battery_note_device.id) is not None
+
+
+@pytest.mark.parametrize(
+    ("legacy_options", "expected"),
+    [
+        pytest.param({CONF_ENABLE_REPLACED: True}, (True, True), id="enabled"),
+        pytest.param({CONF_ENABLE_REPLACED: False}, (False, False), id="disabled"),
+        pytest.param({}, (True, True), id="missing"),
+        pytest.param(
+            {CONF_ENABLE_REPLACED_BUTTON: True, CONF_ENABLE_REPLACED_SENSOR: False},
+            (True, False),
+            id="already-split",
+        ),
+    ],
+)
+async def test_migrate_replacement_preferences(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    legacy_options: dict[str, bool],
+    expected: tuple[bool, bool],
+) -> None:
+    """Test v5 options migrate without changing other preferences."""
+    mock_config_entry.add_to_hass(hass)
+    options = dict(mock_config_entry.options)
+    advanced_settings = options[CONF_ADVANCED_SETTINGS].copy()
+    advanced_settings.pop(CONF_ENABLE_REPLACED_BUTTON)
+    advanced_settings.pop(CONF_ENABLE_REPLACED_SENSOR)
+    hass.config_entries.async_update_entry(
+        mock_config_entry,
+        version=5,
+        options={
+            **options,
+            CONF_ADVANCED_SETTINGS: {**advanced_settings, **legacy_options},
+        },
+    )
+
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    button_enabled, sensor_enabled = expected
+    assert mock_config_entry.version == 6
+    assert mock_config_entry.options == {
+        **options,
+        CONF_ADVANCED_SETTINGS: {
+            **advanced_settings,
+            CONF_ENABLE_REPLACED_BUTTON: button_enabled,
+            CONF_ENABLE_REPLACED_SENSOR: sensor_enabled,
+        },
+    }

@@ -22,7 +22,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -51,7 +52,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -79,7 +80,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -109,7 +111,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -131,7 +133,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -161,7 +164,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -203,7 +206,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -233,7 +237,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -253,7 +257,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -270,7 +275,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -296,7 +301,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -325,7 +331,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -357,7 +363,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -387,7 +394,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -413,7 +420,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -443,7 +451,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -485,7 +493,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -514,7 +523,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -556,7 +565,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -586,7 +596,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })
@@ -622,7 +632,8 @@
       'options': dict({
         'advanced_settings': dict({
           'enable_autodiscovery': True,
-          'enable_replaced': True,
+          'enable_replaced_button': True,
+          'enable_replaced_sensor': True,
           'hide_battery_low': False,
           'user_library': '',
         }),
@@ -652,7 +663,7 @@
       ]),
       'title': 'Battery Notes',
       'unique_id': None,
-      'version': 5,
+      'version': 6,
     }),
     'library_loaded': False,
   })

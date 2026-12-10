@@ -16,13 +16,15 @@ from custom_components.battery_notes.const import (
     CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD,
     CONF_DEFAULT_BATTERY_LOW_THRESHOLD,
     CONF_ENABLE_AUTODISCOVERY,
-    CONF_ENABLE_REPLACED,
+    CONF_ENABLE_REPLACED_BUTTON,
+    CONF_ENABLE_REPLACED_SENSOR,
     CONF_HIDE_BATTERY,
     CONF_HIDE_BATTERY_LOW,
     CONF_ROUND_BATTERY,
     CONF_SHOW_ALL_DEVICES,
     CONF_SOURCE_ENTITY_ID,
     CONF_USER_LIBRARY,
+    CONFIG_VERSION,
     DOMAIN,
     SUBENTRY_BATTERY_NOTE,
 )
@@ -87,7 +89,8 @@ def mock_config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
         CONF_DEFAULT_BATTERY_INCREASE_THRESHOLD: 25,
         CONF_ADVANCED_SETTINGS: {
             CONF_ENABLE_AUTODISCOVERY: True,
-            CONF_ENABLE_REPLACED: True,
+            CONF_ENABLE_REPLACED_BUTTON: True,
+            CONF_ENABLE_REPLACED_SENSOR: True,
             CONF_HIDE_BATTERY_LOW: False,
             CONF_USER_LIBRARY: "",
         },
@@ -102,7 +105,7 @@ def mock_config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         title="Battery Notes",
-        version=5,
+        version=CONFIG_VERSION,
         data={},
         options=options,
     )
