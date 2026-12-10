@@ -195,7 +195,7 @@
                         },
                         "data_description": {
                             "enable_autodiscovery": "Auto discovery of devices that are in the library.",
-                            "enable_replaced_button": "Enable the Battery Replaced button by default for new battery notes. The Battery Replaced action is still available and the auto replace battery option will still work.",
+                            "enable_replaced_button": "Enable the Battery Replaced button by default for new battery notes. The Set battery replaced action is still available and the Automatically replace battery option will still work if enabled.",
                             "enable_replaced_sensor": "Enable the Battery Last Replaced sensor by default for new battery notes. Battery last replaced is still available as an attribute and usable in events and triggers.",
                             "enable_battery_type": "Enable the battery type sensor by default on each battery note. Battery type is still available as an attribute and usable in events and triggers.",
                             "apply_enable_settings": "Apply the enable entities settings to existing notes on submit. Entities you disabled manually stay disabled. Turning a setting off will also disable entities you enabled manually.",
