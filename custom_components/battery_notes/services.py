@@ -7,6 +7,7 @@ from typing import Any, cast
 
 import probatio
 
+from homeassistant.const import CommonServiceArgument
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -28,7 +29,6 @@ from .const import (
     ATTR_BATTERY_LAST_REPORTED,
     ATTR_BATTERY_LAST_REPORTED_DAYS,
     ATTR_BATTERY_LAST_REPORTED_LEVEL,
-    ATTR_DEVICE_ID,
     ATTR_SOURCE_ENTITY_ID,
     DOMAIN,
     EVENT_BATTERY_NOT_REPLACED,
@@ -62,14 +62,14 @@ class BatteryNotesServiceArgument(StrEnum):
 SERVICE_BATTERY_REPLACED_SCHEMA = probatio.All(
     probatio.Schema(
         {
-            probatio.Optional(ATTR_DEVICE_ID): cv.string,
+            probatio.Optional(CommonServiceArgument.DEVICE_ID): cv.string,
             probatio.Optional(ATTR_SOURCE_ENTITY_ID): cv.string,
             probatio.Optional(
                 BatteryNotesServiceArgument.DATETIME_REPLACED
             ): cv.datetime,
         }
     ),
-    cv.has_at_least_one_key(ATTR_DEVICE_ID, ATTR_SOURCE_ENTITY_ID),
+    cv.has_at_least_one_key(CommonServiceArgument.DEVICE_ID, ATTR_SOURCE_ENTITY_ID),
 )
 
 SERVICE_CHECK_BATTERY_LAST_REPLACED_SCHEMA = probatio.Schema(
@@ -149,7 +149,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
 async def _async_battery_replaced(call: ServiceCall) -> ServiceResponse:
     """Handle the service call."""
-    device_id = call.data.get(ATTR_DEVICE_ID, "")
+    device_id = call.data.get(CommonServiceArgument.DEVICE_ID, "")
     source_entity_id = call.data.get(ATTR_SOURCE_ENTITY_ID, "")
     datetime_replaced_entry = call.data.get(
         BatteryNotesServiceArgument.DATETIME_REPLACED

@@ -619,6 +619,7 @@ async def test_link_retry_source_still_missing(
         issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
         assert issue is not None
         assert issue.config_entry_id == entry.entry_id
+        assert issue.config_subentry_id == subentry.subentry_id
         assert issue.is_fixable
         assert issue.severity is ir.IssueSeverity.WARNING
         assert issue.translation_key == "missing_device"
@@ -680,6 +681,63 @@ async def test_refresh_note_issues(
 
     await hass.config_entries.async_remove(entry.entry_id)
     assert registry.async_get_issue(DOMAIN, issue_id) is None
+
+
+@pytest.mark.parametrize("note_source", ["device"])
+async def test_remove_note_clears_repair_issues(
+    hass: HomeAssistant,
+    orphaned_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test Core removes the linked issue and the integration clears a legacy issue."""
+    entry = orphaned_config_entry
+    subentry_id = next(iter(entry.subentries))
+    issue_id = missing_device_issue_id(subentry_id)
+    legacy_issue_id = composite_device_issue_id(subentry_id)
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        legacy_issue_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="composite_device_id",
+    )
+
+    assert hass.config_entries.async_remove_subentry(entry, subentry_id)
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+    await hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, legacy_issue_id) is None
+
+
+@pytest.mark.parametrize("note_source", ["device"])
+async def test_pending_link_retry_after_subentry_removal(
+    hass: HomeAssistant, orphaned_config_entry: MockConfigEntry
+) -> None:
+    """Test a queued retry cannot raise an issue for a removed note."""
+    entry = orphaned_config_entry
+    subentry_id = next(iter(entry.subentries))
+    with patch(
+        "custom_components.battery_notes.coordinator.async_call_later",
+        return_value=Mock(),
+    ) as schedule_retry:
+        assert await hass.config_entries.async_reload(entry.entry_id)
+
+    schedule_retry.assert_called_once()
+    retry = schedule_retry.call_args.args[2]
+    assert hass.config_entries.async_remove_subentry(entry, subentry_id)
+    retry(dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    assert (
+        ir.async_get(hass).async_get_issue(DOMAIN, missing_device_issue_id(subentry_id))
+        is None
+    )
 
 
 async def test_orphaned_note_configuration(

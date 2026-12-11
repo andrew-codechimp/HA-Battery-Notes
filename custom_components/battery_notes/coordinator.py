@@ -261,6 +261,8 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
 
         @callback
         def _retry_link_to_source(_now: datetime) -> None:
+            if self.subentry.subentry_id not in self.config_entry.subentries:
+                return
             if not self._link_to_source():
                 self._async_create_missing_device_issue()
                 return
@@ -289,6 +291,7 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
             DOMAIN,
             missing_device_issue_id(self.subentry.subentry_id),
             config_entry_id=self.config_entry.entry_id,
+            config_subentry_id=self.subentry.subentry_id,
             data={
                 "entry_id": self.config_entry.entry_id,
                 "subentry_id": self.subentry.subentry_id,
@@ -318,7 +321,10 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
                 return False
 
             ir.async_delete_issue(
-                self.hass, DOMAIN, missing_device_issue_id(self.subentry.subentry_id)
+                self.hass,
+                DOMAIN,
+                missing_device_issue_id(self.subentry.subentry_id),
+                defer_to_refresh=True,
             )
 
             self.device_id = entity.device_id
@@ -402,6 +408,7 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
                     self.hass,
                     DOMAIN,
                     missing_device_issue_id(self.subentry.subentry_id),
+                    defer_to_refresh=True,
                 )
             else:
                 self.device_name = self.subentry.title

@@ -62,11 +62,11 @@ CUSTOM_OPTIONS = {
 async def test_unsupported_ha_version(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Test setup rejects Home Assistant versions below 2026.11.0."""
-    with patch("custom_components.battery_notes.HA_VERSION", "2026.10.4"):
+    """Test setup rejects Home Assistant versions below 2026.12.0."""
+    with patch("custom_components.battery_notes.HA_VERSION", "2026.11.3"):
         assert not await async_setup_component(hass, DOMAIN, {})
 
-    assert "requires at least Home Assistant version 2026.11.0" in caplog.text
+    assert "requires at least Home Assistant version 2026.12.0" in caplog.text
 
 
 @pytest.fixture

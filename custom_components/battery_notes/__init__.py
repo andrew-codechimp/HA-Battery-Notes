@@ -39,6 +39,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.device import async_entity_id_to_device_id
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.importlib import async_import_module
 from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue
 from homeassistant.helpers.typing import ConfigType
 
@@ -91,7 +92,6 @@ from .coordinator import (
 from .discovery import DiscoveryManager
 from .library import DATA_LIBRARY, Library
 from .library_updater import LibraryUpdater
-from .services import async_setup_services
 from .store import async_get_registry
 
 _LOGGER = logging.getLogger(__name__)
@@ -150,8 +150,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.data[MY_KEY] = domain_config
     hass.data[DATA_LIBRARY] = Library(hass)
 
-    # Register custom services
-    async_setup_services(hass)
+    # Service schemas require Home Assistant 2026.12.
+    services = await async_import_module(hass, f"{__name__}.services")
+    services.async_setup_services(hass)
 
     return True
 
@@ -225,6 +226,7 @@ async def async_setup_entry(
                     DOMAIN,
                     issue_id,
                     config_entry_id=config_entry.entry_id,
+                    config_subentry_id=subentry.subentry_id,
                     data={
                         "entry_id": config_entry.entry_id,
                         "subentry_id": subentry.subentry_id,
@@ -639,13 +641,15 @@ async def _async_remove_subentry(
     )
     assert coordinator
 
-    # Remove any issues raised
-    ir.async_delete_issue(hass, DOMAIN, missing_device_issue_id(subentry.subentry_id))
-    ir.async_delete_issue(
-        hass,
-        DOMAIN,
+    # Core clears linked issues; older issues can lack a subentry link.
+    issue_registry = ir.async_get(hass)
+    for issue_id in (
+        missing_device_issue_id(subentry.subentry_id),
         composite_device_issue_id(subentry.subentry_id),
-    )
+    ):
+        issue = issue_registry.async_get_issue(DOMAIN, issue_id)
+        if issue is not None and issue.config_subentry_id is None:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
 
     # Remove store entries
     if remove_store_entries:
