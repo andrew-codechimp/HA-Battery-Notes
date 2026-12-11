@@ -10,8 +10,6 @@ body:
     attributes:
       label: Checklist
       options:
-        - label: I have restarted Home Assistant after the HACS or manual install.
-          required: true
         - label: I have read the [FAQ's](https://andrew-codechimp.github.io/HA-Battery-Notes/faq).
           required: true
         - label: I have enabled debug logging for my installation.

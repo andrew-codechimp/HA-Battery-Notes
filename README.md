@@ -3,7 +3,7 @@
 
 [![GitHub Activity][commits-shield]][commits]
 [![Downloads][download-latest-shield]]()
-[![Installs][marketplace-installs-shield]][hacs-install]
+[![Installs][marketplace-installs-shield]][marketplace-install]
 [![marketplace][marketplacebadge]][marketplace]
 [![License][license-shield]](LICENSE)
 
@@ -35,11 +35,9 @@ _If you want to show your support please_
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andrew-codechimp&repository=HA-Battery-Notes&category=Integration)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=andrew-codechimp&repository=HA-Battery-Notes&category=Integration)
 
-Or search for `Battery Notes` in Marketplace/HACS and download it.
-
-**Restart Home Assistant if using HACS**
+Or search for `Battery Notes` in Marketplace.
 
 Add the Battery Notes integration
 
@@ -101,5 +99,3 @@ Thanks to everyone who has submitted devices to the library.
 [repository]: https://github.com/andrew-codechimp/HA-Battery-Notes
 [marketplace-installs-shield]: https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.battery_notes.total&style=for-the-badge&label=Marketplace%20installs
 [marketplace-install]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=andrew-codechimp&repository=battery_notes&category=integration
-
-[hacs-install]: https://my.home-assistant.io/redirect/hacs_repository/?owner=andrew-codechimp&repository=HA-Battery-Notes&category=Integration

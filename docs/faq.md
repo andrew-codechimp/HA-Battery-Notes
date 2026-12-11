@@ -158,25 +158,12 @@ Open Battery Notes integration details page
 Using the 3 dots menu, select Include pre-releases
 Marketplace will now prompt to install a newer version if a pre-release is available
 
-## How do I install pre-release versions via HACS?
-
-Within Home Assistant go to Settings -> Devices & Services -> HACS  
-Select Services  
-Select Battery Notes  
-In the Diagnostics panel select the +1 entity not shown  
-Select Pre-release  
-Select the cog icon  
-Select Enable  
-Select Update and wait for the entity to be enabled  
-Turn on the Pre-release toggle  
-HACS will now show updates available for pre-releases if there are any
-
 ## How do I uninstall Battery Notes?
 
 Within Home Assistant go to Settings -> Devices & Services -> Battery Notes  
 Click on the three dots for the top Battery Notes service and select Delete  
-Go to HACS from your sidebar  
-Click on the three dots next to Battery Notes and select Remove  
+Go to Marketplace  
+Click on the three dots next to Battery Notes and select Uninstall  
 Restart Home Assistant
 
 ## How can I show my support?
