@@ -20,7 +20,12 @@ from homeassistant.helpers import (
 from homeassistant.helpers.selector import DeviceSelector
 
 from .common import composite_device_issue_id
-from .const import CONF_SOURCE_ENTITY_ID, DOMAIN
+from .const import (
+    CONF_SOURCE_ENTITY_ID,
+    DOMAIN,
+    ISSUE_COMPOSITE_DEVICE_PREFIX,
+    ISSUE_MISSING_DEVICE_PREFIX,
+)
 from .store import async_get_registry
 
 REQUIRED_KEYS = ("entry_id", "subentry_id")
@@ -168,12 +173,12 @@ async def async_create_fix_flow(
     data: dict[str, str | int | float | None] | None,
 ) -> RepairsFlow:
     """Create flow."""
-    if issue_id.startswith("missing_device_"):
+    if issue_id.startswith(ISSUE_MISSING_DEVICE_PREFIX):
         assert data
 
         return MissingDeviceRepairFlow(data)
     if (
-        issue_id.startswith("composite_device_id_")
+        issue_id.startswith(ISSUE_COMPOSITE_DEVICE_PREFIX)
         and data is not None
         and (entry := hass.config_entries.async_get_entry(str(data["entry_id"])))
         is not None

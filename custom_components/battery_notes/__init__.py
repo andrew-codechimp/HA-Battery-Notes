@@ -73,7 +73,9 @@ from .const import (
     DEFAULT_BATTERY_INCREASE_THRESHOLD,
     DEFAULT_BATTERY_LOW_THRESHOLD,
     DOMAIN,
+    ISSUE_COMPOSITE_DEVICE_PREFIX,
     ISSUE_DEPRECATED_YAML,
+    ISSUE_MISSING_DEVICE_PREFIX,
     MIN_HA_VERSION,
     NAME as INTEGRATION_NAME,
     PLATFORMS,
@@ -202,58 +204,61 @@ async def async_setup_entry(
     discovery_manager = DiscoveryManager(hass, domain_config)
 
     config_entry.runtime_data.subentry_coordinators = {}
-    for subentry in config_entry.get_subentries_of_type(SUBENTRY_BATTERY_NOTE):
-        device_id = subentry.data.get(CONF_DEVICE_ID, None)
+    with ir.async_refresh_issues(
+        hass,
+        DOMAIN,
+        issue_id_pattern=f"(?:{ISSUE_COMPOSITE_DEVICE_PREFIX}|{ISSUE_MISSING_DEVICE_PREFIX})",
+        config_entry_id=config_entry.entry_id,
+    ):
+        for subentry in config_entry.get_subentries_of_type(SUBENTRY_BATTERY_NOTE):
+            device_id = subentry.data.get(CONF_DEVICE_ID)
+            issue_id = composite_device_issue_id(subentry.subentry_id)
 
-        # Entity notes link through their entity and use its current device instead
-        if (
-            device_id is not None
-            and not subentry.data.get(CONF_SOURCE_ENTITY_ID)
-            and is_composite_device_id(hass, device_id)
-        ):
-            # The device was split into one device per config entry; ask the user to
-            # select a device again
-            ir.async_create_issue(
+            # Entity notes link through their entity and use its current device instead
+            if (
+                device_id is not None
+                and not subentry.data.get(CONF_SOURCE_ENTITY_ID)
+                and is_composite_device_id(hass, device_id)
+            ):
+                ir.async_create_issue(
+                    hass,
+                    DOMAIN,
+                    issue_id,
+                    config_entry_id=config_entry.entry_id,
+                    data={
+                        "entry_id": config_entry.entry_id,
+                        "subentry_id": subentry.subentry_id,
+                    },
+                    is_fixable=True,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="composite_device_id",
+                    translation_placeholders={"name": subentry.title},
+                )
+            else:
+                # Also clear issues raised before config-entry ownership.
+                ir.async_delete_issue(hass, DOMAIN, issue_id, defer_to_refresh=True)
+
+            coordinator = BatteryNotesSubentryCoordinator(hass, config_entry, subentry)
+            config_entry.runtime_data.subentry_coordinators[subentry.subentry_id] = (
+                coordinator
+            )
+
+            wrapped_entities = (
+                coordinator.wrapped_battery,
+                coordinator.wrapped_battery_low,
+            )
+            async_unhide_source_batteries(
                 hass,
-                DOMAIN,
-                composite_device_issue_id(subentry.subentry_id),
-                data={
-                    "entry_id": config_entry.entry_id,
-                    "subentry_id": subentry.subentry_id,
+                domain_config.store,
+                subentry.subentry_id,
+                {
+                    entity.id
+                    for entity in wrapped_entities
+                    if entity is not None and domain_config.hide_battery
                 },
-                is_fixable=True,
-                severity=ir.IssueSeverity.WARNING,
-                translation_key="composite_device_id",
-                translation_placeholders={"name": subentry.title},
-            )
-        else:
-            ir.async_delete_issue(
-                hass,
-                DOMAIN,
-                composite_device_issue_id(subentry.subentry_id),
             )
 
-        coordinator = BatteryNotesSubentryCoordinator(hass, config_entry, subentry)
-        config_entry.runtime_data.subentry_coordinators[subentry.subentry_id] = (
-            coordinator
-        )
-
-        wrapped_entities = (
-            coordinator.wrapped_battery,
-            coordinator.wrapped_battery_low,
-        )
-        async_unhide_source_batteries(
-            hass,
-            domain_config.store,
-            subentry.subentry_id,
-            {
-                entity.id
-                for entity in wrapped_entities
-                if entity is not None and domain_config.hide_battery
-            },
-        )
-
-        assert subentry.unique_id
+            assert subentry.unique_id
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
 
@@ -313,16 +318,8 @@ async def async_remove_entry(
 
     store = await async_get_registry(hass)
 
-    for subentry in config_entry.subentries.values():
-        ir.async_delete_issue(
-            hass, DOMAIN, missing_device_issue_id(subentry.subentry_id)
-        )
-        ir.async_delete_issue(
-            hass, DOMAIN, composite_device_issue_id(subentry.subentry_id)
-        )
-
-        if subentry.subentry_type == SUBENTRY_BATTERY_NOTE:
-            async_unhide_source_batteries(hass, store, subentry.subentry_id)
+    for subentry in config_entry.get_subentries_of_type(SUBENTRY_BATTERY_NOTE):
+        async_unhide_source_batteries(hass, store, subentry.subentry_id)
 
 
 async def async_migrate_integration(hass: HomeAssistant, config: ConfigType) -> None:  # noqa: PLR0912, PLR0915

@@ -8,7 +8,10 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from custom_components.battery_notes.common import missing_device_issue_id
+from custom_components.battery_notes.common import (
+    composite_device_issue_id,
+    missing_device_issue_id,
+)
 from custom_components.battery_notes.const import (
     CONF_ADVANCED_SETTINGS,
     CONF_BATTERY_INCREASE_THRESHOLD,
@@ -612,6 +615,7 @@ async def test_link_retry_source_still_missing(
 
         issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
         assert issue is not None
+        assert issue.config_entry_id == entry.entry_id
         assert issue.is_fixable
         assert issue.severity is ir.IssueSeverity.WARNING
         assert issue.translation_key == "missing_device"
@@ -632,6 +636,47 @@ async def test_link_retry_source_still_missing(
         await hass.async_block_till_done(wait_background_tasks=True)
         create_issue.assert_called_once()
         reload_entry.assert_not_awaited()
+
+
+@pytest.mark.parametrize("note_source", ["device"])
+async def test_refresh_note_issues(
+    hass: HomeAssistant,
+    orphaned_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Keep ignored issues during retry and remove stale issues on refresh."""
+    entry = orphaned_config_entry
+    issue_id = missing_device_issue_id(next(iter(entry.subentries)))
+    stale_issue_id = composite_device_issue_id("removed-subentry")
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    registry = ir.async_get(hass)
+    ir.async_ignore_issue(hass, DOMAIN, issue_id, ignore=True)
+    ignored_issue = registry.async_get_issue(DOMAIN, issue_id)
+    assert ignored_issue is not None
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        stale_issue_id,
+        config_entry_id=entry.entry_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="composite_device_id",
+    )
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert registry.async_get_issue(DOMAIN, stale_issue_id) is None
+    assert registry.async_get_issue(DOMAIN, issue_id) == ignored_issue
+
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert registry.async_get_issue(DOMAIN, issue_id) == ignored_issue
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
 
 
 async def test_orphaned_note_configuration(

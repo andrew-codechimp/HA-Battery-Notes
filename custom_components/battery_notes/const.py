@@ -97,6 +97,8 @@ WINDOW_SIZE_UNIT_NUMBER_EVENTS = 1
 WINDOW_SIZE_UNIT_TIME = 2
 
 ISSUE_DEPRECATED_YAML = "deprecated_yaml"
+ISSUE_COMPOSITE_DEVICE_PREFIX = "composite_device_id_"
+ISSUE_MISSING_DEVICE_PREFIX = "missing_device_"
 
 SERVICE_BATTERY_REPLACED_SCHEMA = probatio.All(
     probatio.Schema(

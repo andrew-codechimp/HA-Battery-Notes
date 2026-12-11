@@ -40,6 +40,9 @@ directory under `.storage/battery_notes/`.
   attachment targets but are skipped during library discovery.
 - Composite-device repairs update the source ID and migrate device history while
   retaining note/entity identity. Do not overwrite history already at the target ID.
+- Link missing-source and composite-device issues to the parent config entry.
+  Setup refreshes both issue types and keeps existing missing-source issues while
+  the startup retry is pending. Removing a note clears its issues explicitly.
 
 ## Related guidance
 
