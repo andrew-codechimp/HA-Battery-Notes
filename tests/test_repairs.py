@@ -18,7 +18,7 @@ from custom_components.battery_notes.const import (
 )
 from custom_components.battery_notes.repairs import CompositeDeviceIdRepairFlow
 from custom_components.battery_notes.store import async_get_registry
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.repairs import DOMAIN as REPAIRS_DOMAIN
 from homeassistant.const import ATTR_DEVICE_ID, CONF_DEVICE_ID, STATE_UNAVAILABLE

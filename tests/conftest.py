@@ -27,8 +27,8 @@ from custom_components.battery_notes.const import (
     SUBENTRY_BATTERY_NOTE,
 )
 from custom_components.battery_notes.library import DATA_LIBRARY, Library
-from pytest_homeassistant_custom_component.common import MockConfigEntry, load_fixture
-from pytest_homeassistant_custom_component.syrupy import HomeAssistantSnapshotExtension
+from pytest_homeassistant.common import MockConfigEntry, load_fixture
+from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.sensor import SensorDeviceClass
@@ -63,7 +63,7 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 def mock_setup_entry() -> Generator[AsyncMock]:
     """Override async_setup_entry."""
     with patch(
-        "custom_components.battery_notes.async_setup_entry", return_value=True
+        "custom_components.battery_notes.async_setup_entry", return_value=None
     ) as mock_setup_entry:
         yield mock_setup_entry
 

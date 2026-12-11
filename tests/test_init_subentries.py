@@ -28,7 +28,7 @@ from custom_components.battery_notes.store import (
     STORAGE_KEY,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
@@ -918,6 +918,7 @@ async def test_disable_source_hiding(
         mock_config_entry,
         options={**mock_config_entry.options, CONF_HIDE_BATTERY: False},
     )
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert (
         entity_registry.async_get(source_sensor.entity_id).hidden_by is expected_hider
@@ -1013,6 +1014,7 @@ async def test_migrate_hidden_source_once(
         mock_config_entry,
         options={**mock_config_entry.options, CONF_HIDE_BATTERY: False},
     )
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert registry.async_get(source_sensor.entity_id).hidden_by is None
     assert store.hidden_entities == {}
@@ -1027,6 +1029,7 @@ async def test_migrate_hidden_source_once(
         mock_config_entry,
         options={**mock_config_entry.options, CONF_HIDE_BATTERY: True},
     )
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert store.hidden_entities == {}
     assert await hass.config_entries.async_remove(mock_config_entry.entry_id)

@@ -6,8 +6,8 @@ Read when writing or changing tests, selecting regression coverage, updating sna
 
 ## Tests and validation strategy
 
-Tests use `pytest-homeassistant-custom-component`, real HA registries/state
-machinery, and Syrupy snapshots. Asyncio mode is automatic.
+Tests use `pytest-homeassistant`, real HA registries and state machinery, and
+Syrupy snapshots. Asyncio mode is automatic.
 
 - Reuse `tests.setup_integration` and fixtures from `tests/conftest.py`.
   `auto_enable_custom_integrations` is autouse. `mock_config_entry` supplies

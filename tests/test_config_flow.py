@@ -17,7 +17,7 @@ from custom_components.battery_notes.const import (
     CONF_USER_LIBRARY,
     DOMAIN,
 )
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_NAME

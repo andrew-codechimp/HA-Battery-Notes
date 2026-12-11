@@ -15,7 +15,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3",
 ]
-requires-python = "==3.14.5"
+requires-python = "==3.14.10"
 dependencies = [] # Use dev for all dependencies
 
 [project.urls]
@@ -27,9 +27,10 @@ Changelog = "https://github.com/andrew-codechimp/HA-Battery-Notes/releases"
 
 [dependency-groups]
 dev = [
-    "homeassistant==2026.10.0",
+    "homeassistant==2026.11.0",
     "mypy==2.4.0",
-    "pytest-homeassistant-custom-component==0.13.371", # Keep aligned with HA 2026.10.0's dependency pins.
+    "pytest-cov",
+    "pytest-homeassistant==2026.11.0",
     "ruff",
     "zensical",
 ]
@@ -45,8 +46,18 @@ library = [
 default-groups = ["dev"]
 
 [tool.pytest.ini_options]
+# Home Assistant must alias httpx before the respx plugin imports it.
+addopts = "-p no:respx"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    # Home Assistant intentionally subclasses aiohttp application.
+    "ignore:Inheritance class HomeAssistantApplication from web.Application is discouraged:DeprecationWarning:homeassistant.components.http.server",
+    # Backoff uses an asyncio API deprecated in Python 3.14.
+    "ignore:'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16:DeprecationWarning:(backoff._decorator|backoff._async)",
+]
+pythonpath = ["."]
+testpaths = ["tests"]
 
 [tool.ruff]
 target-version = "py313"

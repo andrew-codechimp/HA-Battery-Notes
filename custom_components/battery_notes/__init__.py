@@ -10,12 +10,20 @@ import logging
 import re
 from copy import copy
 from datetime import datetime
+from functools import partial
 from types import MappingProxyType
 
 import probatio
 from awesomeversion.awesomeversion import AwesomeVersion
 
-from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntry, ConfigSubentry
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    SOURCE_IGNORE,
+    ConfigEntry,
+    ConfigEntryChange,
+    ConfigEntryState,
+    ConfigSubentry,
+)
 from homeassistant.const import (
     CONF_DEVICE_ID,
     __version__ as HA_VERSION,  # noqa: N812
@@ -29,6 +37,7 @@ from homeassistant.helpers import (
     issue_registry as ir,
 )
 from homeassistant.helpers.device import async_entity_id_to_device_id
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue
 from homeassistant.helpers.typing import ConfigType
@@ -147,7 +156,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(
     hass: HomeAssistant, config_entry: BatteryNotesConfigEntry
-) -> bool:
+) -> None:
     """Set up a config entry."""
 
     domain_config = hass.data[MY_KEY]
@@ -249,7 +258,11 @@ async def async_setup_entry(
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
 
     config_entry.async_on_unload(
-        config_entry.add_update_listener(_async_update_listener)
+        async_dispatcher_connect(
+            hass,
+            SIGNAL_CONFIG_ENTRY_CHANGED,
+            partial(_async_reload_changed_subentries, hass, config_entry),
+        )
     )
 
     library_updater = LibraryUpdater(hass)
@@ -284,15 +297,13 @@ async def async_setup_entry(
         )
     )
 
-    return True
-
 
 async def async_unload_entry(
     hass: HomeAssistant, config_entry: BatteryNotesConfigEntry
-) -> bool:
+) -> None:
     """Unload a config entry."""
 
-    return await hass.config_entries.async_unload_platforms(config_entry, PLATFORMS)
+    await hass.config_entries.async_unload_platforms_or_raise(config_entry, PLATFORMS)
 
 
 async def async_remove_entry(
@@ -513,7 +524,7 @@ def _split_battery_type(battery_type: str) -> tuple[str, int]:
 
 async def async_migrate_entry(
     hass: HomeAssistant, config_entry: BatteryNotesConfigEntry
-) -> bool:
+) -> None:
     """Migrate old config."""
     _LOGGER.debug(
         "Migrating configuration from version %s.%s",
@@ -521,15 +532,11 @@ async def async_migrate_entry(
         config_entry.minor_version,
     )
 
-    if config_entry.version > 5:
-        # This means the user has downgraded from a future version
-        return False
-
     if config_entry.version < 5 and config_entry.source == SOURCE_IGNORE:
         hass.config_entries.async_update_entry(
             config_entry, version=5, title=config_entry.title
         )
-        return True
+        return
 
     if config_entry.version == 3:
         for subentry in config_entry.subentries.values():
@@ -586,18 +593,21 @@ async def async_migrate_entry(
         await store.async_save()
         hass.config_entries.async_update_entry(config_entry, version=5)
 
-    return True
 
-
-async def _async_update_listener(
-    hass: HomeAssistant, config_entry: BatteryNotesConfigEntry
+async def _async_reload_changed_subentries(
+    hass: HomeAssistant,
+    config_entry: BatteryNotesConfigEntry,
+    change: ConfigEntryChange,
+    updated_entry: ConfigEntry,
 ) -> None:
-    """Update the device and related entities.
-
-    Triggered when the device is renamed on the frontend, or when sub entries are updated.
-
-    Look at sub entries and remove any that are no longer present.
-    """
+    """Clean up removed notes and reload after a subentry change."""
+    if (
+        change is not ConfigEntryChange.UPDATED
+        or updated_entry is not config_entry
+        or config_entry.state is not ConfigEntryState.LOADED
+        or config_entry.runtime_data.loaded_subentries == config_entry.subentries
+    ):
+        return
 
     for subentry in config_entry.runtime_data.loaded_subentries.values():
         if subentry.subentry_id not in config_entry.subentries:
@@ -606,9 +616,7 @@ async def _async_update_listener(
             )
 
     domain_config = config_entry.runtime_data.domain_config
-    domain_config.skip_library_download = (
-        config_entry.runtime_data.loaded_subentries != config_entry.subentries
-    )
+    domain_config.skip_library_download = True
     try:
         await hass.config_entries.async_reload(config_entry.entry_id)
     finally:

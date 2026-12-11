@@ -14,7 +14,7 @@ from custom_components.battery_notes.const import (
     EVENT_BATTERY_THRESHOLD,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_capture_events,
     async_fire_time_changed,

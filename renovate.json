@@ -17,7 +17,7 @@
   },
   "ignoreDeps": [
     "homeassistant",
-    "pytest-homeassistant-custom-component",
+    "pytest-homeassistant",
     "mypy",
     "python",
     "mkdocs-material",
