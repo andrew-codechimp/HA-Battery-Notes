@@ -42,6 +42,9 @@ Read when adding entities or changing source selection, device association, uniq
   entry on recovery or raise a missing-device repair issue.
 - Register entity listeners with `async_on_remove` and entry timers/listeners
   with `async_on_unload`. Check cleanup across reloads, source renames, and removal.
+- Use `async_entity_id_changed` for in-place renames. Template entities write
+  their state before rebinding `this`. Wrapped-source tracking replaces its
+  subscriptions on source renames and releases the current subscriptions on unload.
 - Respect `RegistryEntryHider.USER`. Cleanup should only undo integration-owned
   hiding. Preserve source-unhiding behavior when notes or the integration are removed.
   Source hiding is recorded by subentry in `store.hidden_entities`, using stable

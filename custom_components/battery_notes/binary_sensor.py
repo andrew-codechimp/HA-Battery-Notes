@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -28,12 +27,8 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.entity_registry import (
-    EVENT_ENTITY_REGISTRY_UPDATED,
-)
 from homeassistant.helpers.event import (
     EventStateChangedData,
-    async_track_state_change_event,
 )
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
@@ -296,13 +291,6 @@ class BatteryNotesBatteryLowBinaryTemplateSensor(
         self._init_template_tracking(battery_low_template)
         self._state: bool | None = None
 
-    async def async_added_to_hass(self) -> None:
-        """Handle added to Hass."""
-
-        await super().async_added_to_hass()
-
-        self._async_start_template_tracking()
-
     @callback
     def _update_state(self, result):
         # result_as_boolean treats an unavailable or unknown source as not low
@@ -375,6 +363,11 @@ class BatteryNotesBatteryPercentageTemplateLowSensor(
         await self.coordinator.async_refresh()
 
     @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Continue reporting the low-battery threshold after a rename."""
+        super().async_entity_id_changed(old_entity_id)
+
+    @callback
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
 
@@ -424,52 +417,25 @@ class BatteryNotesBatteryWrappedLowSensor(BatteryNotesNonTemplateBatteryLowSenso
 
         await super().async_added_to_hass()
 
-        # The coordinator only updates for valid battery levels, follow the source
-        # directly so this sensor also reflects the source becoming unavailable
-        if self.coordinator.wrapped_battery:
-            source_entity_id = self.coordinator.wrapped_battery.entity_id
-            unsub_source = async_track_state_change_event(
-                self.hass,
-                [source_entity_id],
+        # Follow availability even when Battery Plus is disabled.
+        if source := self.coordinator.wrapped_battery:
+            self._async_track_wrapped_source(
+                source,
+                self._async_set_wrapped_battery,
                 self._async_source_state_changed,
             )
 
-            @callback
-            def _async_source_renamed(
-                event: Event[er.EventEntityRegistryUpdatedData],
-            ) -> None:
-                nonlocal source_entity_id, unsub_source
-                unsub_source()
-                source_entity_id = event.data["entity_id"]
-                unsub_source = async_track_state_change_event(
-                    self.hass,
-                    [source_entity_id],
-                    self._async_source_state_changed,
-                )
-
-            @callback
-            def _filter_source_rename(
-                event_data: er.EventEntityRegistryUpdatedData,
-            ) -> bool:
-                return (
-                    event_data["action"] == "update"
-                    and event_data.get("old_entity_id") == source_entity_id
-                )
-
-            @callback
-            def _async_remove_source_listener() -> None:
-                unsub_source()
-
-            self.async_on_remove(_async_remove_source_listener)
-            self.async_on_remove(
-                self.hass.bus.async_listen(
-                    EVENT_ENTITY_REGISTRY_UPDATED,
-                    _async_source_renamed,
-                    event_filter=_filter_source_rename,
-                )
-            )
-
         await self.coordinator.async_refresh()
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Keep following source availability after the low sensor is renamed."""
+        super().async_entity_id_changed(old_entity_id)
+
+    @callback
+    def _async_set_wrapped_battery(self, source: er.RegistryEntry) -> None:
+        """Use the renamed source when checking availability."""
+        self.coordinator.wrapped_battery = source
 
     @callback
     def _async_source_state_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -587,120 +553,48 @@ class BatteryNotesBatteryBinaryLowSensor(BatteryNotesNonTemplateBatteryLowSensor
 
         self.async_write_ha_state()
 
-    async def _register_entity_id_change_listener(
-        self,
-        entity_id: str,
-        source_entity_id: str,
-    ) -> None:
-        """Listen for battery entity_id changes and update battery_plus."""
-
-        async def _entity_rename_listener(
-            event: Event[er.EventEntityRegistryUpdatedData],
-        ) -> None:
-            """Handle renaming of the entity."""
-            new_entity_id = event.data["entity_id"]
-            old_entity_id = event.data.get("old_entity_id", None)
-
-            if not old_entity_id:
-                return
-
-            _LOGGER.debug(
-                "Entity id has been changed, updating battery notes plus entity registry. old_id=%s, new_id=%s",
-                old_entity_id,
-                new_entity_id,
+    @callback
+    def _async_set_wrapped_battery_low(self, source: er.RegistryEntry) -> None:
+        """Save the source link on the current low-battery registry entry."""
+        self.coordinator.wrapped_battery_low = source
+        registry = er.async_get(self.hass)
+        if registry.async_get(self.entity_id) is not None:
+            registry.async_update_entity_options(
+                self.entity_id, DOMAIN, {"entity_id": source.entity_id}
             )
-
-            entity_registry = er.async_get(self.hass)
-            if entity_registry.async_get(entity_id) is not None:
-                entity_registry.async_update_entity_options(
-                    entity_id,
-                    DOMAIN,
-                    {"entity_id": new_entity_id},
-                )
-
-                new_wrapped_battery_low = entity_registry.async_get(new_entity_id)
-                self.coordinator.wrapped_battery_low = new_wrapped_battery_low
-
-                # Create a listener for the newly named battery entity
-                if self.coordinator.wrapped_battery_low:
-                    self.async_on_remove(
-                        async_track_state_change_event(
-                            self.hass,
-                            [self.coordinator.wrapped_battery_low.entity_id],
-                            self.async_state_changed_listener,
-                        )
-                    )
-
-        @callback
-        def _filter_entity_id(event_data: Mapping[str, Any]) -> bool:
-            """Only dispatch the listener for update events concerning the source entity."""
-
-            return (
-                event_data["action"] == "update"
-                and "old_entity_id" in event_data
-                and event_data["old_entity_id"] == source_entity_id
-            )
-
-        self.async_on_remove(
-            self.hass.bus.async_listen(
-                EVENT_ENTITY_REGISTRY_UPDATED,
-                _entity_rename_listener,
-                event_filter=_filter_entity_id,
-            )
-        )
 
     async def async_added_to_hass(self) -> None:
         """Handle added to Hass."""
 
         await super().async_added_to_hass()
 
-        async def _async_state_changed_listener(
-            event: Event[EventStateChangedData] | None = None,
-        ) -> None:
-            """Handle child updates."""
-            await self.async_state_changed_listener(event)
-
-        if self.coordinator.wrapped_battery_low:
-            self.async_on_remove(
-                async_track_state_change_event(
-                    self.hass,
-                    [self.coordinator.wrapped_battery_low.entity_id],
-                    _async_state_changed_listener,
-                )
+        if source := self.coordinator.wrapped_battery_low:
+            self._async_track_wrapped_source(
+                source,
+                self._async_set_wrapped_battery_low,
+                self.async_state_changed_listener,
             )
 
-            await self._register_entity_id_change_listener(
-                self.entity_id,
-                self.coordinator.wrapped_battery_low.entity_id,
-            )
+        await self.async_state_changed_listener()
 
-        # Call once on adding
-        await _async_state_changed_listener()
-
-        # Update entity options
-        registry = er.async_get(self.hass)
-        if (
-            registry.async_get(self.entity_id) is not None
-            and self.coordinator.wrapped_battery_low
-        ):
-            registry.async_update_entity_options(
-                self.entity_id,
-                DOMAIN,
-                {"entity_id": self.coordinator.wrapped_battery_low.entity_id},
-            )
-
-        if not self.coordinator.wrapped_battery_low:
+        if not (source := self.coordinator.wrapped_battery_low):
             return
 
+        self._async_set_wrapped_battery_low(source)
         if self.domain_config.hide_battery:
             async_hide_source_battery(
                 self.hass,
                 self.coordinator.config_entry.runtime_data.store,
                 self.coordinator.subentry.subentry_id,
-                self.coordinator.wrapped_battery_low.entity_id,
+                source.entity_id,
             )
 
         await self.coordinator.async_refresh()
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Keep tracking the wrapped source after the low sensor is renamed."""
+        super().async_entity_id_changed(old_entity_id)
 
     @callback
     def _handle_coordinator_update(self) -> None:

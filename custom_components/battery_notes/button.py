@@ -9,7 +9,7 @@ from homeassistant.components.button import (
     ButtonEntity,
     ButtonEntityDescription,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -110,6 +110,11 @@ class BatteryNotesButton(BatteryNotesEntity, ButtonEntity):
                 DOMAIN,
                 {"entity_id": self._attr_unique_id},
             )
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Keep the button active when its entity ID changes."""
+        super().async_entity_id_changed(old_entity_id)
 
     async def async_press(self) -> None:
         """Press the button."""

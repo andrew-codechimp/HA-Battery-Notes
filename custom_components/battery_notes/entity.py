@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import override
 
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.device import async_entity_id_to_device_id
 from homeassistant.helpers.entity import EntityDescription
+from homeassistant.helpers.event import (
+    EventStateChangedData,
+    EventStateReportedData,
+    async_track_entity_registry_updated_event,
+    async_track_state_change_event,
+    async_track_state_report_event,
+)
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
@@ -80,6 +87,59 @@ class BatteryNotesEntity(CoordinatorEntity[BatteryNotesSubentryCoordinator]):
         _attr_available which entities clear while their source is unavailable.
         """
         return super().available and self._attr_available
+
+    @callback
+    def _async_track_wrapped_source(
+        self,
+        source: er.RegistryEntry,
+        on_rename: Callable[[er.RegistryEntry], None],
+        on_state_change: Callable[
+            [Event[EventStateChangedData]], Awaitable[None] | None
+        ],
+        on_state_report: Callable[[Event[EventStateReportedData]], Awaitable[None]]
+        | None = None,
+    ) -> None:
+        """Follow the current ID of a wrapped source."""
+        registry = er.async_get(self.hass)
+        unsubscribers: list[CALLBACK_TYPE] = []
+
+        @callback
+        def _async_unsubscribe() -> None:
+            for unsubscribe in unsubscribers:
+                unsubscribe()
+            unsubscribers.clear()
+
+        @callback
+        def _async_registry_updated(
+            event: Event[er.EventEntityRegistryUpdatedData],
+        ) -> None:
+            if "old_entity_id" not in event.data:
+                return
+            if (renamed := registry.async_get(source.id)) is None:
+                return
+            _async_unsubscribe()
+            on_rename(renamed)
+            _async_subscribe(renamed.entity_id)
+
+        @callback
+        def _async_subscribe(entity_id: str) -> None:
+            unsubscribers.append(
+                async_track_entity_registry_updated_event(
+                    self.hass, entity_id, _async_registry_updated
+                )
+            )
+            unsubscribers.append(
+                async_track_state_change_event(self.hass, entity_id, on_state_change)
+            )
+            if on_state_report is not None:
+                unsubscribers.append(
+                    async_track_state_report_event(
+                        self.hass, entity_id, on_state_report
+                    )
+                )
+
+        self.async_on_remove(_async_unsubscribe)
+        _async_subscribe(source.entity_id)
 
     def _associate_device(self, hass: HomeAssistant) -> None:
         """Set up device association."""

@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import timedelta
 from types import MappingProxyType
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from custom_components.battery_notes.common import (
@@ -54,6 +54,7 @@ from homeassistant.helpers import (
     entity_registry as er,
     issue_registry as ir,
 )
+from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.helpers.event import async_track_template_result
 from homeassistant.util import dt as dt_util
 
@@ -735,6 +736,71 @@ async def test_link_retry_cancelled_on_unload(
         )
         is None
     )
+
+
+@pytest.mark.parametrize("note_source", ["device"])
+async def test_wrapped_source_listeners_after_repeated_renames(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    source_sensor: er.RegistryEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Track repeated source renames after renaming the Battery Notes entity."""
+    await setup_integration(hass, mock_config_entry)
+    subentry = next(iter(mock_config_entry.subentries.values()))
+    coordinator = mock_config_entry.runtime_data.subentry_coordinators[
+        subentry.subentry_id
+    ]
+    domain = source_sensor.domain
+    suffix, updates = {
+        "sensor": ("battery_plus", (("20", "20.0"), ("5", "5.0"))),
+        "binary_sensor": ("battery_low", (("on", "on"), ("off", "off"))),
+    }[domain]
+    entity_id = entity_registry.async_get_entity_id(
+        domain, DOMAIN, f"{subentry.unique_id}_{suffix}"
+    )
+    assert entity_id is not None
+    platform = next(
+        item for item in async_get_platforms(hass, DOMAIN) if entity_id in item.entities
+    )
+    on_remove = Mock()
+    platform.entities[entity_id].async_on_remove(on_remove)
+
+    renamed_id = f"{domain}.renamed_note"
+    entity_registry.async_update_entity(entity_id, new_entity_id=renamed_id)
+
+    source_id = source_sensor.entity_id
+    source_state = hass.states.get(source_id)
+    assert source_state is not None
+    for count, (value, expected) in enumerate(updates, 1):
+        new_source_id = f"{domain}.renamed_source_{count}"
+        entity_registry.async_update_entity(source_id, new_entity_id=new_source_id)
+        hass.states.async_set(new_source_id, value, source_state.attributes)
+        await hass.async_block_till_done()
+        assert hass.states.get(renamed_id).state == expected
+        assert (
+            entity_registry.async_get(renamed_id).options[DOMAIN]["entity_id"]
+            == new_source_id
+        )
+
+        with patch.object(
+            coordinator,
+            "async_request_refresh",
+            wraps=coordinator.async_request_refresh,
+        ) as refresh:
+            hass.states.async_set(source_id, value, source_state.attributes)
+            await hass.async_block_till_done()
+            refresh.assert_not_awaited()
+        source_id = new_source_id
+
+    on_remove.assert_not_called()
+    assert hass.states.get(entity_id) is None
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    on_remove.assert_called_once()
+    with patch.object(coordinator, "async_request_refresh") as refresh:
+        hass.states.async_set(source_id, updates[0][0], source_state.attributes)
+        await hass.async_block_till_done()
+        refresh.assert_not_awaited()
 
 
 async def test_source_listeners_removed(
