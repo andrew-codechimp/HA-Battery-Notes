@@ -34,10 +34,9 @@ from syrupy.assertion import SnapshotAssertion
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import (
-    ATTR_DEVICE_CLASS,
-    ATTR_UNIT_OF_MEASUREMENT,
     CONF_DEVICE_ID,
     PERCENTAGE,
+    EntityStateAttribute,
     Platform,
 )
 from homeassistant.core import HomeAssistant
@@ -189,8 +188,8 @@ def battery_note_sensor(
         entity.entity_id,
         "55",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.BATTERY,
-            ATTR_UNIT_OF_MEASUREMENT: PERCENTAGE,
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.BATTERY,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE,
         },
     )
     return entity
@@ -298,8 +297,8 @@ def source_template_voltage(
         entity.entity_id,
         "2.4",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
-            ATTR_UNIT_OF_MEASUREMENT: unit,
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: unit,
         },
     )
     return entity

@@ -41,12 +41,10 @@ from syrupy.filters import props
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.const import (
-    ATTR_DEVICE_CLASS,
-    ATTR_FRIENDLY_NAME,
-    ATTR_UNIT_OF_MEASUREMENT,
     CONF_DEVICE_ID,
     EVENT_HOMEASSISTANT_START,
     PERCENTAGE,
+    EntityStateAttribute,
 )
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import (
@@ -134,11 +132,12 @@ def source_sensor(
         }[note_source],
     )
     attributes = {
-        ATTR_DEVICE_CLASS: SensorDeviceClass.BATTERY,
-        ATTR_FRIENDLY_NAME: "Door battery",
-        **{"sensor": {ATTR_UNIT_OF_MEASUREMENT: PERCENTAGE}, "binary_sensor": {}}[
-            domain
-        ],
+        EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.BATTERY,
+        EntityStateAttribute.FRIENDLY_NAME: "Door battery",
+        **{
+            "sensor": {EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE},
+            "binary_sensor": {},
+        }[domain],
     }
     hass.states.async_set(
         entity.entity_id, {"sensor": "55", "binary_sensor": "off"}[domain], attributes
@@ -160,7 +159,10 @@ def source_sensor(
         hass.states.async_set(
             other_entity.entity_id,
             "3",
-            {ATTR_DEVICE_CLASS: device_class, ATTR_UNIT_OF_MEASUREMENT: unit},
+            {
+                EntityStateAttribute.DEVICE_CLASS: device_class,
+                EntityStateAttribute.UNIT_OF_MEASUREMENT: unit,
+            },
         )
     return entity
 
@@ -377,8 +379,8 @@ def percentage_source_units(
             source_sensor.entity_id,
             "55",
             {
-                ATTR_DEVICE_CLASS: SensorDeviceClass.BATTERY,
-                ATTR_UNIT_OF_MEASUREMENT: live_unit,
+                EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.BATTERY,
+                EntityStateAttribute.UNIT_OF_MEASUREMENT: live_unit,
             },
         )
     else:

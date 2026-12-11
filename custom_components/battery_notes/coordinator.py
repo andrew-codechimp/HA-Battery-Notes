@@ -15,11 +15,11 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorDeviceClass
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import (
-    ATTR_UNIT_OF_MEASUREMENT,
     CONF_DEVICE_ID,
     PERCENTAGE,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    EntityStateAttribute,
 )
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import (
@@ -420,7 +420,7 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
         if entity.unit_of_measurement is not None:
             return entity.unit_of_measurement
         if state := self.hass.states.get(entity.entity_id):
-            return state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+            return state.attributes.get(EntityStateAttribute.UNIT_OF_MEASUREMENT)
         return None
 
     def _auto_replace_battery(self, *, notify_listeners: bool = False) -> None:

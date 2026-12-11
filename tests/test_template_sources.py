@@ -24,12 +24,11 @@ from pytest_homeassistant.common import (
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import (
-    ATTR_DEVICE_CLASS,
-    ATTR_UNIT_OF_MEASUREMENT,
     PERCENTAGE,
     STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
+    EntityStateAttribute,
     Platform,
     UnitOfSpeed,
 )
@@ -126,8 +125,8 @@ async def test_source_template_updates(
         battery_note_sensor.entity_id,
         "25",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.BATTERY,
-            ATTR_UNIT_OF_MEASUREMENT: PERCENTAGE,
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.BATTERY,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE,
         },
     )
     await hass.async_block_till_done()
@@ -152,7 +151,7 @@ async def test_source_template_rename_and_disable(
         battery_note_sensor.entity_id, new_entity_id="sensor.renamed_battery"
     )
     hass.states.async_set(
-        source.entity_id, "20", {ATTR_UNIT_OF_MEASUREMENT: PERCENTAGE}
+        source.entity_id, "20", {EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE}
     )
     await hass.async_block_till_done()
     assert hass.states.get(entity_id).state == "20.0"
@@ -337,8 +336,8 @@ async def test_source_template_late_metadata(
         voltage.entity_id,
         "2.4",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
-            ATTR_UNIT_OF_MEASUREMENT: "mV",
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: "mV",
         },
     )
     await hass.async_block_till_done()
@@ -348,8 +347,8 @@ async def test_source_template_late_metadata(
         voltage.entity_id,
         "2.4",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
-            ATTR_UNIT_OF_MEASUREMENT: "V",
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: "V",
         },
     )
     await hass.async_block_till_done()
@@ -359,8 +358,8 @@ async def test_source_template_late_metadata(
         voltage.entity_id,
         "2400",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
-            ATTR_UNIT_OF_MEASUREMENT: "mV",
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: "mV",
         },
     )
     await hass.async_block_till_done()
@@ -427,7 +426,7 @@ async def test_source_template_entity_rename(
         battery_note_sensor.entity_id, new_entity_id="sensor.renamed_source"
     )
     hass.states.async_set(
-        source.entity_id, "55", {ATTR_UNIT_OF_MEASUREMENT: PERCENTAGE}
+        source.entity_id, "55", {EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE}
     )
     await hass.async_block_till_done()
     entity_registry.async_update_entity(
@@ -436,7 +435,7 @@ async def test_source_template_entity_rename(
     await hass.async_block_till_done()
     freezer.tick(timedelta(hours=1))
     hass.states.async_set(
-        source.entity_id, "30", {ATTR_UNIT_OF_MEASUREMENT: PERCENTAGE}
+        source.entity_id, "30", {EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE}
     )
     await hass.async_block_till_done()
     assert hass.states.get("sensor.renamed_battery_plus").state == "30.0"
@@ -569,7 +568,9 @@ async def test_source_template_unload(
         battery_note_sensor.entity_id, new_entity_id="sensor.removed_note_source"
     )
     hass.states.async_set(
-        "sensor.removed_note_source", "5", {ATTR_UNIT_OF_MEASUREMENT: PERCENTAGE}
+        "sensor.removed_note_source",
+        "5",
+        {EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE},
     )
     await hass.async_block_till_done()
     assert float(coordinator.current_battery_level) == 55
@@ -717,8 +718,8 @@ async def test_source_template_rebind_timer_cleanup(  # noqa: PLR0913
         source_template_voltage.entity_id,
         "2400",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
-            ATTR_UNIT_OF_MEASUREMENT: "mV",
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: "mV",
         },
     )
     await hass.async_block_till_done()
@@ -735,8 +736,8 @@ async def test_source_template_rebind_timer_cleanup(  # noqa: PLR0913
         source_template_voltage.entity_id,
         "2.4",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
-            ATTR_UNIT_OF_MEASUREMENT: "V",
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: "V",
         },
     )
     await hass.async_block_till_done()
@@ -777,8 +778,8 @@ async def test_source_template_pending_refresh_unload(
         source_template_voltage.entity_id,
         "2400",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
-            ATTR_UNIT_OF_MEASUREMENT: "mV",
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: "mV",
         },
     )
     await hass.async_block_till_done()
@@ -816,8 +817,8 @@ async def test_source_template_coalesced_refresh(  # noqa: PLR0913
         source_template_voltage.entity_id,
         "2400",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
-            ATTR_UNIT_OF_MEASUREMENT: "mV",
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: "mV",
         },
     )
     await hass.async_block_till_done()
@@ -825,8 +826,8 @@ async def test_source_template_coalesced_refresh(  # noqa: PLR0913
         source_template_voltage.entity_id,
         "2.1",
         {
-            ATTR_DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
-            ATTR_UNIT_OF_MEASUREMENT: "V",
+            EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.VOLTAGE,
+            EntityStateAttribute.UNIT_OF_MEASUREMENT: "V",
         },
     )
     await hass.async_block_till_done()

@@ -3,7 +3,7 @@
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from homeassistant.const import ATTR_FRIENDLY_NAME, Platform
+from homeassistant.const import EntityStateAttribute, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
     area_registry as ar,
@@ -310,7 +310,8 @@ async def test_english_ids_with_translated_display_names(  # noqa: PLR0913
         state = hass.states.get(entity_id)
         assert state is not None
         assert (
-            state.attributes[ATTR_FRIENDLY_NAME] == f"{display_prefix}{translated_name}"
+            state.attributes[EntityStateAttribute.FRIENDLY_NAME]
+            == f"{display_prefix}{translated_name}"
         )
 
 

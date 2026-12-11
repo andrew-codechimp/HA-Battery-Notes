@@ -8,9 +8,8 @@ from typing import TYPE_CHECKING, Self
 from jinja2 import Environment, TemplateSyntaxError, nodes
 
 from homeassistant.const import (
-    ATTR_DEVICE_CLASS,
-    ATTR_UNIT_OF_MEASUREMENT,
     PERCENTAGE,
+    EntityStateAttribute,
     Platform,
 )
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
@@ -212,10 +211,10 @@ class SourceTemplateResolver:
             entry_class = (
                 entry.device_class
                 or entry.original_device_class
-                or attributes.get(ATTR_DEVICE_CLASS)
+                or attributes.get(EntityStateAttribute.DEVICE_CLASS)
             )
             entry_unit = attributes.get(
-                ATTR_UNIT_OF_MEASUREMENT, entry.unit_of_measurement
+                EntityStateAttribute.UNIT_OF_MEASUREMENT, entry.unit_of_measurement
             )
             if (
                 entry_class is not None
@@ -289,6 +288,9 @@ class SourceTemplateResolver:
         new_attributes = new_state.attributes if new_state else {}
         if any(
             old_attributes.get(key) != new_attributes.get(key)
-            for key in (ATTR_DEVICE_CLASS, ATTR_UNIT_OF_MEASUREMENT)
+            for key in (
+                EntityStateAttribute.DEVICE_CLASS,
+                EntityStateAttribute.UNIT_OF_MEASUREMENT,
+            )
         ):
             self._on_change()
