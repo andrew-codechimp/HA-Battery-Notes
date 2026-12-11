@@ -3,10 +3,7 @@
 from logging import Logger, getLogger
 from typing import Final
 
-import probatio
-
 from homeassistant.const import Platform
-from homeassistant.helpers import config_validation as cv
 
 LOGGER: Logger = getLogger(__package__)
 
@@ -54,18 +51,6 @@ CONF_HIDE_BATTERY_LOW = "hide_battery_low"
 
 DATA_LIBRARY = "library"
 
-SERVICE_BATTERY_REPLACED = "set_battery_replaced"
-SERVICE_DATA_DATE_TIME_REPLACED = "datetime_replaced"
-
-SERVICE_CHECK_BATTERY_LAST_REPORTED = "check_battery_last_reported"
-SERVICE_DATA_DAYS_LAST_REPORTED = "days_last_reported"
-
-SERVICE_CHECK_BATTERY_LAST_REPLACED = "check_battery_last_replaced"
-SERVICE_DATA_DAYS_LAST_REPLACED = "days_last_replaced"
-
-SERVICE_CHECK_BATTERY_LOW = "check_battery_low"
-SERVICE_DATA_RAISE_EVENTS = "raise_events"
-
 EVENT_BATTERY_THRESHOLD = "battery_notes_battery_threshold"
 EVENT_BATTERY_INCREASED = "battery_notes_battery_increased"
 EVENT_BATTERY_NOT_REPLACED = "battery_notes_battery_not_replaced"
@@ -99,37 +84,6 @@ WINDOW_SIZE_UNIT_TIME = 2
 ISSUE_DEPRECATED_YAML = "deprecated_yaml"
 ISSUE_COMPOSITE_DEVICE_PREFIX = "composite_device_id_"
 ISSUE_MISSING_DEVICE_PREFIX = "missing_device_"
-
-SERVICE_BATTERY_REPLACED_SCHEMA = probatio.All(
-    probatio.Schema(
-        {
-            probatio.Optional(ATTR_DEVICE_ID): cv.string,
-            probatio.Optional(ATTR_SOURCE_ENTITY_ID): cv.string,
-            probatio.Optional(SERVICE_DATA_DATE_TIME_REPLACED): cv.datetime,
-        }
-    ),
-    cv.has_at_least_one_key(ATTR_DEVICE_ID, ATTR_SOURCE_ENTITY_ID),
-)
-
-SERVICE_CHECK_BATTERY_LAST_REPLACED_SCHEMA = probatio.Schema(
-    {
-        probatio.Required(SERVICE_DATA_DAYS_LAST_REPLACED): cv.positive_int,
-        probatio.Optional(SERVICE_DATA_RAISE_EVENTS, default=True): cv.boolean,
-    }
-)
-
-SERVICE_CHECK_BATTERY_LAST_REPORTED_SCHEMA = probatio.Schema(
-    {
-        probatio.Required(SERVICE_DATA_DAYS_LAST_REPORTED): cv.positive_int,
-        probatio.Optional(SERVICE_DATA_RAISE_EVENTS, default=True): cv.boolean,
-    }
-)
-
-SERVICE_CHECK_BATTERY_LOW_SCHEMA = probatio.Schema(
-    {
-        probatio.Optional(SERVICE_DATA_RAISE_EVENTS, default=True): cv.boolean,
-    }
-)
 
 PLATFORMS: Final = [
     Platform.BINARY_SENSOR,

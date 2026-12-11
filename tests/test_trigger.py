@@ -20,14 +20,6 @@ from custom_components.battery_notes.const import (
     EVENT_BATTERY_NOT_REPORTED,
     EVENT_BATTERY_REPLACED,
     EVENT_BATTERY_THRESHOLD,
-    SERVICE_BATTERY_REPLACED,
-    SERVICE_CHECK_BATTERY_LAST_REPLACED,
-    SERVICE_CHECK_BATTERY_LAST_REPORTED,
-    SERVICE_CHECK_BATTERY_LOW,
-    SERVICE_DATA_DATE_TIME_REPLACED,
-    SERVICE_DATA_DAYS_LAST_REPLACED,
-    SERVICE_DATA_DAYS_LAST_REPORTED,
-    SERVICE_DATA_RAISE_EVENTS,
 )
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant.common import (
@@ -96,8 +88,8 @@ async def test_replacement_trigger_payload_and_cleanup(
 
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_BATTERY_REPLACED,
-        {**service_data, SERVICE_DATA_DATE_TIME_REPLACED: "2025-01-01T12:00:00+00:00"},
+        "set_battery_replaced",
+        {**service_data, "datetime_replaced": "2025-01-01T12:00:00+00:00"},
         blocking=True,
     )
     await hass.services.async_call(
@@ -257,7 +249,7 @@ async def test_low_transitions_reminders_and_cleanup(  # noqa: PLR0913
     await hass.async_block_till_done()
     assert action.await_count == transition_count
 
-    await hass.services.async_call(DOMAIN, SERVICE_CHECK_BATTERY_LOW, blocking=True)
+    await hass.services.async_call(DOMAIN, "check_battery_low", blocking=True)
     await hass.async_block_till_done()
     assert len(events) == 2
     assert events[0].data[ATTR_BATTERY_THRESHOLD_REMINDER] is False
@@ -284,7 +276,7 @@ async def test_low_transitions_reminders_and_cleanup(  # noqa: PLR0913
     remove()
     hass.states.async_set(battery_note_sensor.entity_id, "5", attributes)
     await hass.async_block_till_done()
-    await hass.services.async_call(DOMAIN, SERVICE_CHECK_BATTERY_LOW, blocking=True)
+    await hass.services.async_call(DOMAIN, "check_battery_low", blocking=True)
     await hass.async_block_till_done()
     assert len(events) == 5
     assert action.await_count == len(expected_event_indices)
@@ -296,16 +288,16 @@ async def test_low_transitions_reminders_and_cleanup(  # noqa: PLR0913
         pytest.param(
             NOT_REPORTED_TRIGGER_KEY,
             EVENT_BATTERY_NOT_REPORTED,
-            SERVICE_CHECK_BATTERY_LAST_REPORTED,
-            SERVICE_DATA_DAYS_LAST_REPORTED,
+            "check_battery_last_reported",
+            "days_last_reported",
             "battery was not reported",
             id="not-reported",
         ),
         pytest.param(
             NOT_REPLACED_TRIGGER_KEY,
             EVENT_BATTERY_NOT_REPLACED,
-            SERVICE_CHECK_BATTERY_LAST_REPLACED,
-            SERVICE_DATA_DAYS_LAST_REPLACED,
+            "check_battery_last_replaced",
+            "days_last_replaced",
             "battery was not replaced",
             id="not-replaced",
         ),
@@ -339,7 +331,7 @@ async def test_check_action_triggers_and_cleanup(  # noqa: PLR0913
     response = await hass.services.async_call(
         DOMAIN,
         service,
-        {days_field: 30, SERVICE_DATA_RAISE_EVENTS: False},
+        {days_field: 30, "raise_events": False},
         blocking=True,
         return_response=True,
     )
@@ -452,7 +444,7 @@ async def test_recovery_transitions_payload_and_cleanup(
 
     hass.states.async_set(battery_note_sensor.entity_id, "5", attributes)
     await hass.async_block_till_done()
-    await hass.services.async_call(DOMAIN, SERVICE_CHECK_BATTERY_LOW, blocking=True)
+    await hass.services.async_call(DOMAIN, "check_battery_low", blocking=True)
     await hass.async_block_till_done()
     assert len(events) == 2
     action.assert_not_called()

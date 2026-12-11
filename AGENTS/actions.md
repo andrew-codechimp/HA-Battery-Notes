@@ -20,7 +20,7 @@ The public actions are `set_battery_replaced`, `check_battery_last_replaced`,
   returned by `check_battery_low`. A cosmetic rename would break consumers.
 - Last-replaced checks honor a disabled last-replaced sensor. Last-reported
   checks currently select notes with wrapped percentage or binary sources.
-- When changing an action, review its schema in `const.py`, registration/handler,
+- When changing an action, review its schema, registration, and handler in `services.py`,
   `services.yaml`, English service translations, icons where relevant, tests,
   and `docs/actions.md`. Review `docs/events.md` and blueprints for event changes.
 
