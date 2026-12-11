@@ -4,6 +4,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntry
 
+from .const import ISSUE_COMPOSITE_DEVICE_PREFIX, ISSUE_MISSING_DEVICE_PREFIX
 from .store import BatteryNotesStorage
 
 
@@ -134,9 +135,9 @@ def is_composite_device_id(hass: HomeAssistant, device_id: str) -> bool:
 
 def composite_device_issue_id(config_subentry_id: str) -> str:
     """Return the repair issue ID for a config subentry using a composite device ID."""
-    return f"composite_device_id_{config_subentry_id}"
+    return f"{ISSUE_COMPOSITE_DEVICE_PREFIX}{config_subentry_id}"
 
 
 def missing_device_issue_id(config_subentry_id: str) -> str:
     """Return the repair issue ID for a config subentry with a missing device."""
-    return f"missing_device_{config_subentry_id}"
+    return f"{ISSUE_MISSING_DEVICE_PREFIX}{config_subentry_id}"

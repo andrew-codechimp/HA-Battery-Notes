@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from logging import ERROR
+from unittest.mock import Mock
 
 import pytest
 from custom_components.battery_notes.const import (
@@ -14,7 +15,7 @@ from custom_components.battery_notes.const import (
     EVENT_BATTERY_THRESHOLD,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_capture_events,
     async_fire_time_changed,
@@ -34,6 +35,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.helpers.selector import TemplateSelector
 from homeassistant.util import dt as dt_util
 
@@ -418,7 +420,7 @@ async def test_source_template_entity_rename(
     entity_registry: er.EntityRegistry,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Restart source resolution when the Battery+ entity itself is renamed."""
+    """Keep source resolution active when the Battery Plus entity is renamed."""
     await setup_integration(hass, source_template_entry)
     entity_id = _template_entity_id(source_template_entry, entity_registry)
     source = entity_registry.async_update_entity(
@@ -438,6 +440,74 @@ async def test_source_template_entity_rename(
     )
     await hass.async_block_till_done()
     assert hass.states.get("sensor.renamed_battery_plus").state == "30.0"
+
+
+@pytest.mark.parametrize(
+    ("source_template_entry", "platform_and_suffix", "expected_states"),
+    [
+        pytest.param(
+            '{{ states("sensor.door_battery") | float '
+            '- (10 if this.entity_id.endswith("_first") else 0) }}',
+            (Platform.SENSOR, "battery_plus"),
+            ("55.0", "45.0", "55.0", "40.0"),
+            id="percentage-template",
+        ),
+        pytest.param(
+            {
+                CONF_BATTERY_LOW_TEMPLATE: (
+                    '{{ states(battery_notes_source_entity("sensor", "battery")) | float '
+                    '< (60 if this.entity_id.endswith("_first") else 50) }}'
+                )
+            },
+            (Platform.BINARY_SENSOR, "battery_low"),
+            (STATE_OFF, STATE_ON, STATE_OFF, STATE_ON),
+            id="low-template-with-source-resolution",
+        ),
+    ],
+    indirect=["source_template_entry"],
+)
+async def test_template_this_after_repeated_renames(
+    hass: HomeAssistant,
+    source_template_entry: MockConfigEntry,
+    battery_note_sensor: er.RegistryEntry,
+    platform_and_suffix: tuple[Platform, str],
+    expected_states: tuple[str, str, str, str],
+) -> None:
+    """Rebind this on every rename and release the replacement tracker on unload."""
+    await setup_integration(hass, source_template_entry)
+    entity_registry = er.async_get(hass)
+    platform, suffix = platform_and_suffix
+    entity_id = _template_entity_id(
+        source_template_entry, entity_registry, platform, suffix
+    )
+    entity_platform = next(
+        item for item in async_get_platforms(hass, DOMAIN) if entity_id in item.entities
+    )
+    on_remove = Mock()
+    entity_platform.entities[entity_id].async_on_remove(on_remove)
+    initial, first, second, updated = expected_states
+    assert hass.states.get(entity_id).state == initial
+
+    for name, state in (("first", first), ("second", second)):
+        new_id = f"{platform}.renamed_{name}"
+        entity_registry.async_update_entity(entity_id, new_entity_id=new_id)
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id) is None
+        assert hass.states.get(new_id).state == state
+        entity_id = new_id
+
+    on_remove.assert_not_called()
+    source_state = hass.states.get(battery_note_sensor.entity_id)
+    assert source_state is not None
+    hass.states.async_set(battery_note_sensor.entity_id, "40", source_state.attributes)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == updated
+
+    assert await hass.config_entries.async_unload(source_template_entry.entry_id)
+    on_remove.assert_called_once()
+    hass.states.async_set(battery_note_sensor.entity_id, "65", source_state.attributes)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
 
 
 @pytest.mark.parametrize("battery_note_source", ["entity"])

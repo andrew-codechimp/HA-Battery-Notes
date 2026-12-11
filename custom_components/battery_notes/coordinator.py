@@ -254,11 +254,15 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
             self.last_reported = last_reported
 
     def _schedule_link_retry(self) -> None:
-        """Retry linking to source after startup state settles."""
+        """Keep the repair while waiting to retry the source link."""
+        ir.async_keep_issue(
+            self.hass, DOMAIN, missing_device_issue_id(self.subentry.subentry_id)
+        )
 
         @callback
         def _retry_link_to_source(_now: datetime) -> None:
-            if not self._link_to_source(create_issue=True):
+            if not self._link_to_source():
+                self._async_create_missing_device_issue()
                 return
 
             self.is_orphaned = False
@@ -277,7 +281,27 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
         )
         self.config_entry.async_on_unload(remove_retry)
 
-    def _link_to_source(self, create_issue: bool = False) -> bool:  # noqa: PLR0912
+    @callback
+    def _async_create_missing_device_issue(self) -> None:
+        """Create a repair for a source still missing after the link retry."""
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            missing_device_issue_id(self.subentry.subentry_id),
+            config_entry_id=self.config_entry.entry_id,
+            data={
+                "entry_id": self.config_entry.entry_id,
+                "subentry_id": self.subentry.subentry_id,
+                "device_id": self.device_id,
+                "source_entity_id": self.source_entity_id,
+            },
+            is_fixable=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="missing_device",
+            translation_placeholders={"name": self.subentry.title},
+        )
+
+    def _link_to_source(self) -> bool:  # noqa: PLR0912
         """Get the source device or entity, determine name and associate our wrapped battery if available."""
         device_registry = dr.async_get(self.hass)
         entity_registry = er.async_get(self.hass)
@@ -286,25 +310,6 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
             entity = entity_registry.async_get(self.source_entity_id)
 
             if not entity:
-                if create_issue:
-                    ir.async_create_issue(
-                        self.hass,
-                        DOMAIN,
-                        missing_device_issue_id(self.subentry.subentry_id),
-                        data={
-                            "entry_id": self.config_entry.entry_id,
-                            "subentry_id": self.subentry.subentry_id,
-                            "device_id": self.device_id,
-                            "source_entity_id": self.source_entity_id,
-                        },
-                        is_fixable=True,
-                        severity=ir.IssueSeverity.WARNING,
-                        translation_key="missing_device",
-                        translation_placeholders={
-                            "name": self.subentry.title,
-                        },
-                    )
-
                 _LOGGER.warning(
                     "%s is orphaned, unable to find entity %s",
                     self.subentry.subentry_id,
@@ -400,25 +405,6 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
                 )
             else:
                 self.device_name = self.subentry.title
-
-                if create_issue:
-                    ir.async_create_issue(
-                        self.hass,
-                        DOMAIN,
-                        missing_device_issue_id(self.subentry.subentry_id),
-                        data={
-                            "entry_id": self.config_entry.entry_id,
-                            "subentry_id": self.subentry.subentry_id,
-                            "device_id": self.device_id,
-                            "source_entity_id": self.source_entity_id,
-                        },
-                        is_fixable=True,
-                        severity=ir.IssueSeverity.WARNING,
-                        translation_key="missing_device",
-                        translation_placeholders={
-                            "name": self.subentry.title,
-                        },
-                    )
 
                 _LOGGER.warning(
                     "%s is orphaned, unable to find device %s",

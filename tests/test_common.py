@@ -12,7 +12,7 @@ from custom_components.battery_notes.const import (
     DOMAIN,
     SUBENTRY_BATTERY_NOTE,
 )
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.sensor import SensorDeviceClass

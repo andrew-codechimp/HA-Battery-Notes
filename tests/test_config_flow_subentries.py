@@ -28,7 +28,7 @@ from custom_components.battery_notes.library import (
     Library,
     ModelInfo,
 )
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     get_schema_suggested_value,
 )

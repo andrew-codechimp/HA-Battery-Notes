@@ -28,7 +28,7 @@ from custom_components.battery_notes.store import (
     async_get_registry,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
@@ -62,11 +62,11 @@ CUSTOM_OPTIONS = {
 async def test_unsupported_ha_version(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Test setup rejects Home Assistant versions below 2026.10."""
-    with patch("custom_components.battery_notes.HA_VERSION", "2026.9.4"):
+    """Test setup rejects Home Assistant versions below 2026.11.0."""
+    with patch("custom_components.battery_notes.HA_VERSION", "2026.10.4"):
         assert not await async_setup_component(hass, DOMAIN, {})
 
-    assert "requires at least Home Assistant version 2026.10.0" in caplog.text
+    assert "requires at least Home Assistant version 2026.11.0" in caplog.text
 
 
 @pytest.fixture
@@ -184,6 +184,23 @@ async def test_load_unload_entry(
     mock_library_updater.get_library_updates.assert_not_awaited()
 
 
+async def test_unload_failure(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Keep runtime data when Home Assistant fails to unload a platform."""
+    await setup_integration(hass, mock_config_entry)
+    runtime_data = mock_config_entry.runtime_data
+
+    with patch.object(
+        hass.config_entries, "async_unload_platforms", return_value=False
+    ):
+        assert not await hass.config_entries.async_unload(mock_config_entry.entry_id)
+
+    assert mock_config_entry.state is ConfigEntryState.FAILED_UNLOAD
+    assert mock_config_entry.error_reason_translation_key == "unload_platforms_failed"
+    assert mock_config_entry.runtime_data is runtime_data
+
+
 async def test_update_options(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -212,6 +229,24 @@ async def test_update_options(
     config = vars(mock_config_entry.runtime_data.domain_config).copy()
     assert config.pop("store") is old_runtime_data.store
     assert config == snapshot
+
+
+@pytest.mark.parametrize("mock_config_entry", [CUSTOM_OPTIONS], indirect=True)
+async def test_unchanged_options_do_not_reload(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Keep the integration loaded when the options form saves the same values."""
+    await setup_integration(hass, mock_config_entry)
+    runtime_data = mock_config_entry.runtime_data
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=deepcopy(CUSTOM_OPTIONS)
+    )
+    await hass.async_block_till_done()
+
+    assert mock_config_entry.options == CUSTOM_OPTIONS
+    assert mock_config_entry.runtime_data is runtime_data
 
 
 async def test_update_options_clear_user_library(

@@ -147,14 +147,30 @@ class TemplateTrackingMixin(Entity):
         self._parsed_template: ParsedTemplate | None = None
         self._source_refresh_handle: Handle | None = None
 
-    @callback
-    def _async_start_template_tracking(self) -> None:
+    async def async_added_to_hass(self) -> None:
         """Start tracking the template once Home Assistant has started."""
+        await super().async_added_to_hass()
         self._template_attrs.clear()
         self._source_result = None
         self._self_ref_update_count = 0
         self.async_on_remove(self._async_stop_template_tracking)
         self.async_on_remove(async_at_start(self.hass, self._async_template_startup))
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Bind template tracking to the new entity ID."""
+        super().async_entity_id_changed(old_entity_id)
+        if self._template_result_info is None:
+            return
+
+        self._async_stop_template_tracking()
+        self.async_write_ha_state()
+        if self._source_resolver is not None:
+            self._source_result = None
+            self._async_refresh_source_template()
+        else:
+            self._self_ref_update_count = 0
+            self._async_track_templates()
 
     @callback
     def _async_stop_template_tracking(self) -> None:

@@ -15,7 +15,7 @@ from custom_components.battery_notes.const import (
 from custom_components.battery_notes.coordinator import MY_KEY, BatteryNotesDomainConfig
 from custom_components.battery_notes.discovery import DiscoveryManager
 from custom_components.battery_notes.library import Library, ModelInfo
-from pytest_homeassistant_custom_component.common import MockConfigEntry, load_fixture
+from pytest_homeassistant.common import MockConfigEntry, load_fixture
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.config_entries import (

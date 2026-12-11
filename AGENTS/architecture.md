@@ -10,7 +10,7 @@ Paths below are relative to `custom_components/battery_notes/` unless specified.
 
 | File | Responsibility |
 | --- | --- |
-| `__init__.py` | Domain setup, entry setup/unload, migrations, delayed discovery, update listener, subentry removal |
+| `__init__.py` | Domain setup, entry setup/unload, migrations, delayed discovery, subentry reload and removal |
 | `config_flow.py` | Initial integration setup, global options, discovery confirmation, manual device/entity subentries, reconfiguration |
 | `coordinator.py` | Runtime dataclasses, source linking, per-note state, thresholds/events, access to persisted history |
 | `entity.py` | Shared coordinator entity, naming, availability, source-device association, entity descriptions |
@@ -61,7 +61,7 @@ notes use `subentry_coordinators.values()`. Platform setup uses
 
 `async_setup` migrates legacy configuration, loads the store, initializes domain
 data and the library, and registers services. `async_setup_entry` reads options,
-creates coordinators, forwards platforms, installs the update listener, and
+creates coordinators, forwards platforms, subscribes to config entry changes, and
 schedules library updates/discovery. Register new actions in
 `services.async_setup_services`, not separately for every subentry.
 
@@ -91,10 +91,10 @@ listen to events raised by `check_battery_last_reported` and
 the unchanged event fields. The check actions own the day limits and scheduling;
 these triggers have no options and do not run checks themselves.
 
-Subentry/options changes reload the parent entry. The update listener cleans up
-removed notes and sets `skip_library_download` for subentry changes, resetting it
-in `finally`. Even when the download is skipped, the delayed setup callback
-reloads libraries from disk so changed user-library options take effect.
+The options flow reloads the parent entry when options change. Programmatic
+option updates that need a reload request it explicitly. The config entry
+subscription reacts to subentry changes, cleans up removed notes, and skips the
+library download for that reload. Delayed setup still loads the library from disk.
 
 ## Related guidance
 

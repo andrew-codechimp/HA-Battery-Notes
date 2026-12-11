@@ -22,7 +22,7 @@ from custom_components.battery_notes.const import (
     LAST_REPLACED,
 )
 from freezegun.api import FrozenDateTimeFactory
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_capture_events,
     snapshot_platform,
