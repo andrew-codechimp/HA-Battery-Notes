@@ -27,10 +27,10 @@ Changelog = "https://github.com/andrew-codechimp/HA-Battery-Notes/releases"
 
 [dependency-groups]
 dev = [
-    "homeassistant==2026.11.0",
+    "homeassistant==2026.12.0",
     "mypy==2.4.0",
     "pytest-cov",
-    "pytest-homeassistant==2026.11.0",
+    "pytest-homeassistant==2026.12.0",
     "ruff",
     "zensical",
 ]

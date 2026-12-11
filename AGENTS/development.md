@@ -10,10 +10,10 @@ Run commands from the repository root. `uv` manages the local `.venv` and
 dependencies in `pyproject.toml` and `uv.lock`.
 
 - `.python-version` and `project.requires-python` currently pin Python **3.14.10**.
-- The development environment pins Home Assistant **2026.11.0** and
-  `pytest-homeassistant==2026.11.0`.
+- The development environment pins Home Assistant **2026.12.0** and
+  `pytest-homeassistant==2026.12.0`.
 - `MIN_HA_VERSION` in `const.py` and the `homeassistant` field in `hacs.json`
-  currently require HA **2026.11.0**.
+  currently require HA **2026.12.0**.
 - The `dev` group contains HA, its test plugin, mypy, Ruff, and Zensical for
   documentation previews. Keep full HA runtime and device-integration packages
   in the separate Core development environment.

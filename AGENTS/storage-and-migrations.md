@@ -34,15 +34,17 @@ directory under `.storage/battery_notes/`.
 - Config migrations must preserve entity ownership, subentry associations, unique
   IDs, and supported user registry settings. Keep ignored entries and unsupported
   future config versions in mind.
-- The minimum supported HA version is 2026.11.0. Use its typed device-registry APIs
+- The minimum supported HA version is 2026.12.0. Use its typed device-registry APIs
   directly and reuse `common.py` helpers for composite devices and related IDs.
   Exclude composite devices when attaching entities; child devices remain valid
   attachment targets but are skipped during library discovery.
 - Composite-device repairs update the source ID and migrate device history while
   retaining note/entity identity. Do not overwrite history already at the target ID.
-- Link missing-source and composite-device issues to the parent config entry.
-  Setup refreshes both issue types and keeps existing missing-source issues while
-  the startup retry is pending. Removing a note clears its issues explicitly.
+- Link missing-source and composite-device issues to the parent entry and the
+  affected note subentry. Setup refreshes both issue types and keeps existing
+  missing-source issues while the startup retry is pending. Core deletes linked
+  issues when a note is removed. Battery Notes clears older issues without a
+  subentry link.
 
 ## Related guidance
 

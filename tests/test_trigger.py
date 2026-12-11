@@ -27,6 +27,7 @@ from pytest_homeassistant.common import (
     async_capture_events,
 )
 
+from homeassistant.const import TargetKey
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.trigger import (
@@ -93,7 +94,7 @@ async def test_replacement_trigger_payload_and_cleanup(
         blocking=True,
     )
     await hass.services.async_call(
-        "button", "press", {"entity_id": button_id}, blocking=True
+        "button", "press", {TargetKey.ENTITY_ID: button_id}, blocking=True
     )
     await hass.async_block_till_done()
 
@@ -118,7 +119,7 @@ async def test_replacement_trigger_payload_and_cleanup(
     remove()
 
     await hass.services.async_call(
-        "button", "press", {"entity_id": button_id}, blocking=True
+        "button", "press", {TargetKey.ENTITY_ID: button_id}, blocking=True
     )
     await hass.async_block_till_done()
     assert len(events) == 4
