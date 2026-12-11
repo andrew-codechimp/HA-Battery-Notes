@@ -10,6 +10,7 @@ from custom_components.battery_notes.common import (
     missing_device_issue_id,
 )
 from custom_components.battery_notes.const import (
+    ATTR_DEVICE_ID,
     CONF_SOURCE_ENTITY_ID,
     DOMAIN,
     LAST_REPLACED,
@@ -21,7 +22,7 @@ from custom_components.battery_notes.store import async_get_registry
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.repairs import DOMAIN as REPAIRS_DOMAIN
-from homeassistant.const import ATTR_DEVICE_ID, CONF_DEVICE_ID, STATE_UNAVAILABLE
+from homeassistant.const import CONF_DEVICE_ID, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import (
