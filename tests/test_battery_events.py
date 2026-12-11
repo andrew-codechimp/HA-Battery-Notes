@@ -3,6 +3,7 @@
 from dataclasses import replace
 from datetime import timedelta
 from types import MappingProxyType
+from unittest.mock import Mock
 
 import pytest
 from custom_components.battery_notes.const import (
@@ -705,10 +706,13 @@ async def test_binary_source_coordinator_refresh(
     coordinator = entry.runtime_data.subentry_coordinators[subentry.subentry_id]
     assert coordinator.battery_low_binary_state is expected_low
     events_before_refresh = list(battery_events)
+    listener = Mock()
+    entry.async_on_unload(coordinator.async_add_listener(listener))
 
     await coordinator.async_refresh()
     await hass.async_block_till_done()
 
+    listener.assert_called_once_with()
     assert hass.states.get(battery_low_id).state == source_state
     assert coordinator.battery_low_binary_state is expected_low
     assert battery_events == events_before_refresh

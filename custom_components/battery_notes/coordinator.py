@@ -837,11 +837,8 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
         else:
             return value
 
-    async def _async_update_data(self):
-        """Update data."""
-        self.async_set_updated_data(None)
-
-        _LOGGER.debug("Update coordinator")
+    async def _async_update_data(self) -> None:
+        """Battery state is already current when a refresh is requested."""
 
     def async_update_device_config(
         self, device_id: str, data: dict, save_delay: float = SAVE_DELAY
