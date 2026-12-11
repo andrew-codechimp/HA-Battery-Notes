@@ -31,14 +31,6 @@ from custom_components.battery_notes.const import (
     EVENT_BATTERY_REPLACED,
     EVENT_BATTERY_THRESHOLD,
     LAST_REPLACED,
-    SERVICE_BATTERY_REPLACED,
-    SERVICE_CHECK_BATTERY_LAST_REPLACED,
-    SERVICE_CHECK_BATTERY_LAST_REPORTED,
-    SERVICE_CHECK_BATTERY_LOW,
-    SERVICE_DATA_DATE_TIME_REPLACED,
-    SERVICE_DATA_DAYS_LAST_REPLACED,
-    SERVICE_DATA_DAYS_LAST_REPORTED,
-    SERVICE_DATA_RAISE_EVENTS,
     SUBENTRY_BATTERY_NOTE,
 )
 from freezegun.api import FrozenDateTimeFactory
@@ -79,12 +71,12 @@ def freeze_setup_time(freezer: FrozenDateTimeFactory) -> None:
     [
         pytest.param({}, "2026-01-01T12:00:00+00:00", id="now"),
         pytest.param(
-            {SERVICE_DATA_DATE_TIME_REPLACED: "2025-12-20T14:30:00+00:00"},
+            {"datetime_replaced": "2025-12-20T14:30:00+00:00"},
             "2025-12-20T14:30:00.000001+00:00",
             id="explicit-utc-date",
         ),
         pytest.param(
-            {SERVICE_DATA_DATE_TIME_REPLACED: "2025-12-20T14:30:00.123456+02:00"},
+            {"datetime_replaced": "2025-12-20T14:30:00.123456+02:00"},
             "2025-12-20T12:30:00.000001+00:00",
             id="explicit-offset-date",
         ),
@@ -124,7 +116,7 @@ async def test_set_battery_replaced(
 
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_BATTERY_REPLACED,
+        "set_battery_replaced",
         {**target_data, **date_data},
         blocking=True,
     )
@@ -196,7 +188,7 @@ async def test_set_battery_replaced_unconfigured_source(
 
     with pytest.raises(HomeAssistantError) as error:
         await hass.services.async_call(
-            DOMAIN, SERVICE_BATTERY_REPLACED, unconfigured_target, blocking=True
+            DOMAIN, "set_battery_replaced", unconfigured_target, blocking=True
         )
     await hass.async_block_till_done()
 
@@ -256,10 +248,10 @@ async def test_set_battery_replaced_prefers_device_note(
 
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_BATTERY_REPLACED,
+        "set_battery_replaced",
         {
             ATTR_DEVICE_ID: battery_note_device.id,
-            SERVICE_DATA_DATE_TIME_REPLACED: "2025-12-20T14:30:00+00:00",
+            "datetime_replaced": "2025-12-20T14:30:00+00:00",
         },
         blocking=True,
     )
@@ -303,8 +295,8 @@ async def test_check_battery_low(
 
     response = await hass.services.async_call(
         DOMAIN,
-        SERVICE_CHECK_BATTERY_LOW,
-        {SERVICE_DATA_RAISE_EVENTS: raise_events},
+        "check_battery_low",
+        {"raise_events": raise_events},
         blocking=True,
         return_response=True,
     )
@@ -345,8 +337,8 @@ async def test_check_battery_last_replaced(
 
     response = await hass.services.async_call(
         DOMAIN,
-        SERVICE_CHECK_BATTERY_LAST_REPLACED,
-        {SERVICE_DATA_DAYS_LAST_REPLACED: days_last_replaced},
+        "check_battery_last_replaced",
+        {"days_last_replaced": days_last_replaced},
         blocking=True,
         return_response=True,
     )
@@ -384,8 +376,8 @@ async def test_check_battery_last_reported(
 
     response = await hass.services.async_call(
         DOMAIN,
-        SERVICE_CHECK_BATTERY_LAST_REPORTED,
-        {SERVICE_DATA_DAYS_LAST_REPORTED: days_last_reported},
+        "check_battery_last_reported",
+        {"days_last_reported": days_last_reported},
         blocking=True,
         return_response=True,
     )
@@ -434,7 +426,7 @@ async def test_battery_replaced_area(
 
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_BATTERY_REPLACED,
+        "set_battery_replaced",
         {ATTR_DEVICE_ID: subentry.data[CONF_DEVICE_ID]}
         if CONF_SOURCE_ENTITY_ID not in subentry.data
         else {ATTR_SOURCE_ENTITY_ID: subentry.data[CONF_SOURCE_ENTITY_ID]},

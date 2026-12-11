@@ -2,7 +2,10 @@
 
 import logging
 from datetime import datetime
+from enum import StrEnum
 from typing import Any, cast
+
+import probatio
 
 from homeassistant.core import (
     HomeAssistant,
@@ -12,7 +15,11 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -28,22 +35,72 @@ from .const import (
     EVENT_BATTERY_NOT_REPORTED,
     EVENT_BATTERY_REPLACED,
     EVENT_BATTERY_THRESHOLD,
-    SERVICE_BATTERY_REPLACED,
-    SERVICE_BATTERY_REPLACED_SCHEMA,
-    SERVICE_CHECK_BATTERY_LAST_REPLACED,
-    SERVICE_CHECK_BATTERY_LAST_REPLACED_SCHEMA,
-    SERVICE_CHECK_BATTERY_LAST_REPORTED,
-    SERVICE_CHECK_BATTERY_LAST_REPORTED_SCHEMA,
-    SERVICE_CHECK_BATTERY_LOW,
-    SERVICE_CHECK_BATTERY_LOW_SCHEMA,
-    SERVICE_DATA_DATE_TIME_REPLACED,
-    SERVICE_DATA_DAYS_LAST_REPLACED,
-    SERVICE_DATA_DAYS_LAST_REPORTED,
-    SERVICE_DATA_RAISE_EVENTS,
 )
 from .coordinator import BatteryNotesConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class BatteryNotesService(StrEnum):
+    """Service names for Battery Notes."""
+
+    CHECK_BATTERY_LAST_REPLACED = "check_battery_last_replaced"
+    CHECK_BATTERY_LAST_REPORTED = "check_battery_last_reported"
+    CHECK_BATTERY_LOW = "check_battery_low"
+    SET_BATTERY_REPLACED = "set_battery_replaced"
+
+
+class BatteryNotesServiceArgument(StrEnum):
+    """Service argument names for Battery Notes."""
+
+    DATETIME_REPLACED = "datetime_replaced"
+    DAYS_LAST_REPLACED = "days_last_replaced"
+    DAYS_LAST_REPORTED = "days_last_reported"
+    RAISE_EVENTS = "raise_events"
+
+
+SERVICE_BATTERY_REPLACED_SCHEMA = probatio.All(
+    probatio.Schema(
+        {
+            probatio.Optional(ATTR_DEVICE_ID): cv.string,
+            probatio.Optional(ATTR_SOURCE_ENTITY_ID): cv.string,
+            probatio.Optional(
+                BatteryNotesServiceArgument.DATETIME_REPLACED
+            ): cv.datetime,
+        }
+    ),
+    cv.has_at_least_one_key(ATTR_DEVICE_ID, ATTR_SOURCE_ENTITY_ID),
+)
+
+SERVICE_CHECK_BATTERY_LAST_REPLACED_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(
+            BatteryNotesServiceArgument.DAYS_LAST_REPLACED
+        ): cv.positive_int,
+        probatio.Optional(
+            BatteryNotesServiceArgument.RAISE_EVENTS, default=True
+        ): cv.boolean,
+    }
+)
+
+SERVICE_CHECK_BATTERY_LAST_REPORTED_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(
+            BatteryNotesServiceArgument.DAYS_LAST_REPORTED
+        ): cv.positive_int,
+        probatio.Optional(
+            BatteryNotesServiceArgument.RAISE_EVENTS, default=True
+        ): cv.boolean,
+    }
+)
+
+SERVICE_CHECK_BATTERY_LOW_SCHEMA = probatio.Schema(
+    {
+        probatio.Optional(
+            BatteryNotesServiceArgument.RAISE_EVENTS, default=True
+        ): cv.boolean,
+    }
+)
 
 
 def _response_item(data: dict[str, Any]) -> dict[str, Any]:
@@ -60,14 +117,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN,
-        SERVICE_BATTERY_REPLACED,
+        BatteryNotesService.SET_BATTERY_REPLACED,
         _async_battery_replaced,
         schema=SERVICE_BATTERY_REPLACED_SCHEMA,
     )
 
     hass.services.async_register(
         DOMAIN,
-        SERVICE_CHECK_BATTERY_LAST_REPORTED,
+        BatteryNotesService.CHECK_BATTERY_LAST_REPORTED,
         _async_battery_last_reported,
         schema=SERVICE_CHECK_BATTERY_LAST_REPORTED_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
@@ -75,7 +132,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN,
-        SERVICE_CHECK_BATTERY_LAST_REPLACED,
+        BatteryNotesService.CHECK_BATTERY_LAST_REPLACED,
         _async_battery_last_replaced,
         schema=SERVICE_CHECK_BATTERY_LAST_REPLACED_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
@@ -83,7 +140,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN,
-        SERVICE_CHECK_BATTERY_LOW,
+        BatteryNotesService.CHECK_BATTERY_LOW,
         _async_battery_low,
         schema=SERVICE_CHECK_BATTERY_LOW_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
@@ -94,7 +151,9 @@ async def _async_battery_replaced(call: ServiceCall) -> ServiceResponse:
     """Handle the service call."""
     device_id = call.data.get(ATTR_DEVICE_ID, "")
     source_entity_id = call.data.get(ATTR_SOURCE_ENTITY_ID, "")
-    datetime_replaced_entry = call.data.get(SERVICE_DATA_DATE_TIME_REPLACED)
+    datetime_replaced_entry = call.data.get(
+        BatteryNotesServiceArgument.DATETIME_REPLACED
+    )
 
     if datetime_replaced_entry:
         datetime_replaced = dt_util.as_utc(datetime_replaced_entry).replace(
@@ -205,8 +264,8 @@ async def _async_battery_replaced(call: ServiceCall) -> ServiceResponse:
 
 async def _async_battery_last_replaced(call: ServiceCall) -> ServiceResponse:
     """Handle the service call."""
-    days_last_replaced = cast(int, call.data.get(SERVICE_DATA_DAYS_LAST_REPLACED))
-    raise_events = call.data.get(SERVICE_DATA_RAISE_EVENTS, True)
+    days_last_replaced: int = call.data[BatteryNotesServiceArgument.DAYS_LAST_REPLACED]
+    raise_events = call.data.get(BatteryNotesServiceArgument.RAISE_EVENTS, True)
 
     entity_registry = er.async_get(call.hass)
 
@@ -266,8 +325,8 @@ async def _async_battery_last_replaced(call: ServiceCall) -> ServiceResponse:
 
 async def _async_battery_last_reported(call: ServiceCall) -> ServiceResponse:
     """Handle the service call."""
-    days_last_reported = cast(int, call.data.get(SERVICE_DATA_DAYS_LAST_REPORTED))
-    raise_events = call.data.get(SERVICE_DATA_RAISE_EVENTS, True)
+    days_last_reported: int = call.data[BatteryNotesServiceArgument.DAYS_LAST_REPORTED]
+    raise_events = call.data.get(BatteryNotesServiceArgument.RAISE_EVENTS, True)
 
     return_items: list[dict[str, Any]] = []
 
@@ -321,7 +380,7 @@ async def _async_battery_last_reported(call: ServiceCall) -> ServiceResponse:
 
 async def _async_battery_low(call: ServiceCall) -> ServiceResponse:
     """Handle the service call."""
-    raise_events = call.data.get(SERVICE_DATA_RAISE_EVENTS, True)
+    raise_events = call.data.get(BatteryNotesServiceArgument.RAISE_EVENTS, True)
 
     return_items: list[dict[str, Any]] = []
 

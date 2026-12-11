@@ -17,9 +17,9 @@ Paths below are relative to `custom_components/battery_notes/` unless specified.
 | `sensor.py` | Battery type, last-replaced timestamp, wrapped/template Battery+ sensors |
 | `binary_sensor.py` | Low-battery entities for percentage, binary, and template sources |
 | `button.py` | Battery-replaced button |
-| `services.py` / `services.yaml` | Action registration and handlers / UI action definitions |
+| `services.py` / `services.yaml` | Action enums, schemas, registration, and handlers / UI action definitions |
 | `trigger.py` / `triggers.yaml` | Purpose-specific battery event triggers / UI options |
-| `const.py` | Domain, platforms, configuration keys, attributes, event names, service schemas, defaults |
+| `const.py` | Domain, platforms, configuration keys, attributes, event names, defaults |
 | `store.py` | Persistent battery history, migrations, delayed writes, device/entity storage records |
 | `library.py` | JSON parsing, indexed library data, model matching, ignored integration domains |
 | `library_updater.py` | Downloads, fallback URL, atomic file replacement, update locking, daily scheduling |
