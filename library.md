@@ -1,4 +1,4 @@
-## 2412 Devices in library
+## 2413 Devices in library
 
 This file is auto generated, do not modify
 
@@ -788,6 +788,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |eWeLink                                         |SNZB-04P                                                                                      |CR2477                    |                                                                                      |
 |eWeLink                                         |TH01                                                                                          |CR2450                    |                                                                                      |
 |eWeLink                                         |WB01                                                                                          |CR2450                    |                                                                                      |
+|eWeLink                                         |Wireless button                                                                               |CR2032                    |CK-TLSR8656-SS5-01(7000)                                                              |
 |eWeLink                                         |Zigbee water sensor                                                                           |AAA                       |SNZB-05                                                                               |
 |Express Controls                                |EZMotion Express                                                                              |3× AAA                    |                                                                                      |
 |EZVIZ                                           |CP4                                                                                           |USB-C Rechargeable        |                                                                                      |
