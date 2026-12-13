@@ -14018,6 +14018,12 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "Tuya",
+            "model": "Vibration sensor",
+            "model_id": "ZG-103Z",
+            "battery_type": "CR2450"
         }
     ]
 }
