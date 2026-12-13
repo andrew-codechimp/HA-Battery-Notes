@@ -14018,6 +14018,12 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "eWeLink",
+            "model": "Wireless button",
+            "model_id": "CK-TLSR8656-SS5-01(7000)",
+            "battery_type": "CR2032"
         }
     ]
 }
