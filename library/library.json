@@ -464,8 +464,7 @@
         {
             "manufacturer": "_TZ3000_ww9i3e0y",
             "model": "TS0207",
-            "battery_type": "AA",
-            "battery_quantity": 2
+            "battery_type": "MANUAL"
         },
         {
             "manufacturer": "_TZ3000_xr3htd96",
