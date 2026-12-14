@@ -1,4 +1,4 @@
-## 2414 Devices in library
+## 2415 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1326,6 +1326,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Nortek Security and Control                     |F-ADT-WTR-1                                                                                   |CR123A                    |                                                                                      |
 |NorthQ                                          |NQ-9121                                                                                       |2× AA                     |                                                                                      |
 |Nous                                            |Carbon monoxide alarm                                                                         |CR123A                    |E12                                                                                   |
+|Nous                                            |Door/Window sensor                                                                            |CR2                       |E3                                                                                    |
 |Nous                                            |Smoke sensor (E8)                                                                             |CR123A                    |E8                                                                                    |
 |Nous                                            |Temperature & humidity LCD sensor                                                             |2× AAA                    |E6                                                                                    |
 |Nous                                            |Temperature and humidity sensor with clock                                                    |3× AAA                    |SZ-T04                                                                                |

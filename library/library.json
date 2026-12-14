@@ -7650,6 +7650,12 @@
         },
         {
             "manufacturer": "Nous",
+            "model": "Door/Window sensor",
+            "model_id": "E3",
+            "battery_type": "CR2"
+        },
+        {
+            "manufacturer": "Nous",
             "model": "Smoke sensor (E8)",
             "model_id": "E8",
             "battery_type": "CR123A"
@@ -14030,12 +14036,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "Nous",
-            "model": "Door/Window sensor",
-            "model_id": "E3",
-            "battery_type": "CR2"
         }
     ]
 }
