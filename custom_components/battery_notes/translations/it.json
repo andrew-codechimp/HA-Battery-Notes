@@ -40,7 +40,8 @@
         "abort": {
             "already_configured": "L’integrazione è già configurata",
             "integration_not_added": "Integrazione non aggiunta, aggiungi prima l’integrazione",
-            "created_sub_entry": "Battery Note creata con successo"
+            "created_sub_entry": "Battery Note creata con successo",
+            "device_not_found": "Il dispositivo rilevato non esiste più"
         },
         "error": {
             "unknown": "Errore sconosciuto."

@@ -40,7 +40,8 @@
         "abort": {
             "already_configured": "Integration ist bereits konfiguriert",
             "integration_not_added": "Integration nicht hinzugefügt, bitte zuerst die Integration hinzufügen",
-            "created_sub_entry": "Batterie-Notiz erfolgreich erstellt"
+            "created_sub_entry": "Batterie-Notiz erfolgreich erstellt",
+            "device_not_found": "Das erkannte Gerät existiert nicht mehr"
         },
         "error": {
             "unknown": "Ein unbekannter Fehler ist aufgetreten."

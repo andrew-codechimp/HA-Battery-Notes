@@ -40,7 +40,8 @@
         "abort": {
             "already_configured": "Integratie is al geconfigureerd",
             "integration_not_added": "Integratie niet toegevoegd, voeg eerst de integratie toe",
-            "created_sub_entry": "Batterijnotitie succesvol aangemaakt"
+            "created_sub_entry": "Batterijnotitie succesvol aangemaakt",
+            "device_not_found": "Het gedetecteerde apparaat bestaat niet meer"
         },
         "error": {
             "unknown": "Onbekende fout opgetreden."
