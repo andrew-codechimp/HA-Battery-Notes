@@ -1,4 +1,4 @@
-## 2416 Devices in library
+## 2417 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1910,6 +1910,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |TUO Accessories LLC                             |TUO Contact Sensor Door & Window                                                              |CR2450                    |                                                                                      |
 |TUO Accessories LLC                             |TUO Smart Button                                                                              |CR2032                    |                                                                                      |
 |Tuya                                            |(dagu44fhznig1omo)                                                                            |2× AAA                    |                                                                                      |
+|Tuya                                            |2 in 1 dimming remote control and scene control                                               |LR23A                     |YSR-MINI-Z                                                                            |
 |Tuya                                            |_TZ3000_au1rjicn                                                                              |2× AAA                    |                                                                                      |
 |Tuya                                            |_TZ3000_dfgbtub0                                                                              |CR2032                    |                                                                                      |
 |Tuya                                            |_TZ3000_ee8nrt2l                                                                              |CR2032                    |                                                                                      |

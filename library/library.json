@@ -11027,6 +11027,12 @@
         },
         {
             "manufacturer": "Tuya",
+            "model": "2 in 1 dimming remote control and scene control",
+            "model_id": "YSR-MINI-Z",
+            "battery_type": "LR23A"
+        },
+        {
+            "manufacturer": "Tuya",
             "model": "_TZ3000_au1rjicn",
             "battery_type": "AAA",
             "battery_quantity": 2
@@ -14043,12 +14049,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "Tuya",
-            "model": "2 in 1 dimming remote control and scene control",
-            "model_id": "YSR-MINI-Z",
-            "battery_type": "LR23A"
         }
     ]
 }
