@@ -1,4 +1,4 @@
-## 2415 Devices in library
+## 2416 Devices in library
 
 This file is auto generated, do not modify
 
@@ -959,6 +959,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |HOBEIAN                                         |Rainwater detection sensor                                                                    |CR123A                    |ZG-223Z                                                                               |
 |HOBEIAN                                         |Smart knob                                                                                    |CR2450                    |ZG-101ZD                                                                              |
 |HOBEIAN                                         |Soil moisture sensor                                                                          |2× AAA                    |ZG-303Z                                                                               |
+|HOBEIAN                                         |Star Ring 4 Gang Scene Switch                                                                 |2× CR2032                 |ZG-101ZS                                                                              |
 |HOBEIAN                                         |Temperature & humidity sensor                                                                 |MANUAL                    |ZG-227Z                                                                               |
 |HOBEIAN                                         |Temperature and humidity sensor                                                               |2× AAA                    |ZG-227Z                                                                               |
 |HOBEIAN                                         |Temperature and humidity sensor (ZG-227Z)                                                     |2× AA                     |                                                                                      |

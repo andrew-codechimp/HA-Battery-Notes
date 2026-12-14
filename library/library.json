@@ -5523,6 +5523,13 @@
         },
         {
             "manufacturer": "HOBEIAN",
+            "model": "Star Ring 4 Gang Scene Switch",
+            "model_id": "ZG-101ZS",
+            "battery_type": "CR2032",
+            "battery_quantity": 2
+        },
+        {
+            "manufacturer": "HOBEIAN",
             "model": "Temperature & humidity sensor",
             "model_id": "ZG-227Z",
             "battery_type": "MANUAL"
@@ -14036,13 +14043,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "HOBEIAN",
-            "model": "Star Ring 4 Gang Scene Switch",
-            "model_id": "ZG-101ZS",
-            "battery_type": "CR2032",
-            "battery_quantity": 2
         }
     ]
 }
