@@ -1,4 +1,4 @@
-## 2413 Devices in library
+## 2414 Devices in library
 
 This file is auto generated, do not modify
 
@@ -2090,6 +2090,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Tuya                                            |Vibration Sensor                                                                              |2× AAA                    |3zv6oleo                                                                              |
 |Tuya                                            |Vibration sensor                                                                              |CR2450                    |lzdjjfss                                                                              |
 |Tuya                                            |Vibration sensor                                                                              |CR2450                    |TS0210                                                                                |
+|Tuya                                            |Vibration sensor                                                                              |CR2450                    |ZG-103Z                                                                               |
 |Tuya                                            |Vibration sensor (TS0210)                                                                     |2× AAA                    |                                                                                      |
 |Tuya                                            |Water Leak Detector                                                                           |CR2032                    |sqmd19i1                                                                              |
 |Tuya                                            |Water leak detector                                                                           |CR2032                    |TS0207_water_leak_detector                                                            |
