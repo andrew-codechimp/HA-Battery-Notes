@@ -40,7 +40,8 @@
         "abort": {
             "already_configured": "O dispositivo já está configurado",
             "integration_not_added": "Integração não adicionada, por favor adicione a integração primeiro",
-            "created_sub_entry": "Notas de baterias criadas com sucesso"
+            "created_sub_entry": "Notas de baterias criadas com sucesso",
+            "device_not_found": "O dispositivo detectado não existe mais"
         },
         "error": {
             "unknown": "Ocorreu um erro desconhecido."

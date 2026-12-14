@@ -40,7 +40,8 @@
         "abort": {
             "already_configured": "Integration is already configured",
             "integration_not_added": "Integration not added, please add the integration first",
-            "created_sub_entry": "Battery Note created successfully"
+            "created_sub_entry": "Battery Note created successfully",
+            "device_not_found": "The discovered device no longer exists"
         },
         "error": {
             "unknown": "S'ha produït un error desconegut"

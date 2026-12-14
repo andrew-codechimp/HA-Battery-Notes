@@ -548,6 +548,9 @@ class BatteryNotesFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Second step in config flow to add the battery type."""
+        if dr.async_get(self.hass).async_get(self.data[CONF_DEVICE_ID]) is None:
+            return self.async_abort(reason="device_not_found")
+
         errors: dict[str, str] = {}
         unique_id, title = calc_config_attributes(self.hass, self.data)
 

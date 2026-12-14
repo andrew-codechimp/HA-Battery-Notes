@@ -40,7 +40,8 @@
         "abort": {
             "already_configured": "Integrationen är redan konfigurerad",
             "integration_not_added": "Integration har inte lagts till, lägg till integreringen först",
-            "created_sub_entry": "Battery Note created successfully"
+            "created_sub_entry": "Battery Note created successfully",
+            "device_not_found": "The discovered device no longer exists"
         },
         "error": {
             "unknown": "Okänt fel inträffade."

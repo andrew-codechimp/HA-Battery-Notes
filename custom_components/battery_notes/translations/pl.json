@@ -40,7 +40,8 @@
         "abort": {
             "already_configured": "Integracja jest już skonfigurowana",
             "integration_not_added": "Integracja nie została dodana, proszę najpierw dodać integrację",
-            "created_sub_entry": "Notatka baterii została pomyślnie utworzona"
+            "created_sub_entry": "Notatka baterii została pomyślnie utworzona",
+            "device_not_found": "Wykryte urządzenie już nie istnieje"
         },
         "error": {
             "unknown": "Wystąpił nieznany błąd."
