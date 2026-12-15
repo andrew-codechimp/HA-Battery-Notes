@@ -571,6 +571,51 @@ async def test_repeated_reports_throttled(
     assert coordinator.last_reported == dt_util.utcnow()
 
 
+@pytest.mark.parametrize("battery_note_source", ["device"])
+@pytest.mark.parametrize(
+    "report",
+    [
+        pytest.param(("95", {"icon": "mdi:battery-90"}), id="level-and-icon-change"),
+        pytest.param(
+            ("20", {"icon": "mdi:battery-charging-20"}), id="icon-only-change"
+        ),
+        pytest.param(("20", {}), id="icon-removed"),
+    ],
+)
+async def test_wrapped_battery_icon_updates_immediately(
+    hass: HomeAssistant,
+    battery_note_config_entry: MockConfigEntry,
+    battery_note_sensor: er.RegistryEntry,
+    freezer: FrozenDateTimeFactory,
+    report: tuple[str, dict[str, str]],
+) -> None:
+    """Test that the source icon follows the level without waiting for another report."""
+    source_id = battery_note_sensor.entity_id
+    battery_attributes = {
+        EntityStateAttribute.DEVICE_CLASS: SensorDeviceClass.BATTERY,
+        EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE,
+    }
+    hass.states.async_set(
+        source_id, "20", {**battery_attributes, "icon": "mdi:battery-20"}
+    )
+    await setup_integration(hass, battery_note_config_entry)
+    battery_plus_id = _battery_plus_entity_id(hass, battery_note_config_entry)
+    assert hass.states.get(battery_plus_id).attributes[EntityStateAttribute.ICON] == (
+        "mdi:battery-20"
+    )
+
+    freezer.tick(timedelta(minutes=1))
+    level, icon_attributes = report
+    hass.states.async_set(source_id, level, {**battery_attributes, **icon_attributes})
+    await hass.async_block_till_done()
+
+    battery_plus = hass.states.get(battery_plus_id)
+    assert float(battery_plus.state) == float(level)
+    assert battery_plus.attributes.get(
+        EntityStateAttribute.ICON
+    ) == icon_attributes.get(EntityStateAttribute.ICON)
+
+
 @pytest.fixture(params=["device", "standalone-entity"])
 def binary_note_entry(
     hass: HomeAssistant,
