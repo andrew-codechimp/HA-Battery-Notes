@@ -14054,6 +14054,12 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "Eufy",
+            "model": "Video Doorbell E340",
+            "model_id": "T8214",
+            "battery_type": "Rechargeable"
         }
     ]
 }
