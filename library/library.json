@@ -4266,6 +4266,12 @@
             "battery_type": "Rechargeable"
         },
         {
+            "manufacturer": "Eufy",
+            "model": "Video Doorbell E340",
+            "model_id": "T8214",
+            "battery_type": "Rechargeable"
+        },
+        {
             "manufacturer": "Eufy Security",
             "model": "T8113",
             "battery_type": "Rechargeable"
