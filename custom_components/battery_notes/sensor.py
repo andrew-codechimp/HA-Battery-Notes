@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -19,6 +20,7 @@ from homeassistant.const import (
     PERCENTAGE,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    EntityStateAttribute,
 )
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import TemplateError
@@ -368,10 +370,12 @@ class BatteryNotesBatteryPlusBaseSensor(BatteryNotesEntity, RestoreSensor):
         self._attr_state_class = SensorStateClass.MEASUREMENT
         self._attr_native_unit_of_measurement = PERCENTAGE
 
+        self._wrapped_attributes: Mapping[str, Any] = {}
         self._last_ha_state_write: datetime | None = None
         self._last_written_battery_level: float | None = None
         self._last_written_last_replaced: datetime | None = None
         self._last_written_available: bool | None = None
+        self._last_written_source_icon: str | None = None
 
     @callback
     def _write_tracked_ha_state(self) -> None:
@@ -388,12 +392,14 @@ class BatteryNotesBatteryPlusBaseSensor(BatteryNotesEntity, RestoreSensor):
         current_last_replaced = (
             self.coordinator.last_replaced if self.enable_replaced else None
         )
+        source_icon = self._wrapped_attributes.get(EntityStateAttribute.ICON)
 
         if self._last_ha_state_write is not None:
             if (
                 current_battery_level == self._last_written_battery_level
                 and current_last_replaced == self._last_written_last_replaced
                 and self.available == self._last_written_available
+                and source_icon == self._last_written_source_icon
                 and (dt_util.utcnow() - self._last_ha_state_write).total_seconds()
                 < STATE_WRITE_INTERVAL_SECONDS
             ):
@@ -403,6 +409,7 @@ class BatteryNotesBatteryPlusBaseSensor(BatteryNotesEntity, RestoreSensor):
         self._last_written_battery_level = current_battery_level
         self._last_written_last_replaced = current_last_replaced
         self._last_written_available = self.available
+        self._last_written_source_icon = source_icon
         self.async_write_ha_state()
 
     @property
@@ -438,8 +445,6 @@ class BatteryNotesBatteryPlusBaseSensor(BatteryNotesEntity, RestoreSensor):
 
 class BatteryNotesBatteryPlusSensor(BatteryNotesBatteryPlusBaseSensor):
     """Represents a battery plus type sensor."""
-
-    _wrapped_attributes = None
 
     def __init__(  # noqa: PLR0913
         self,
@@ -509,13 +514,13 @@ class BatteryNotesBatteryPlusSensor(BatteryNotesBatteryPlusBaseSensor):
             self._write_tracked_ha_state()
             return
 
+        self._wrapped_attributes = wrapped_battery_state.attributes
         self.coordinator.current_battery_level = wrapped_battery_state.state
 
         await self.coordinator.async_request_refresh()
 
         self._attr_available = True
         self._attr_native_value = self.coordinator.rounded_battery_level
-        self._wrapped_attributes = wrapped_battery_state.attributes
 
         self._write_tracked_ha_state()
 
@@ -564,6 +569,7 @@ class BatteryNotesBatteryPlusSensor(BatteryNotesBatteryPlusBaseSensor):
             return
 
         self.coordinator.last_wrapped_battery_state_write = dt_util.utcnow()
+        self._wrapped_attributes = wrapped_battery_state.attributes
         self.coordinator.current_battery_level = wrapped_battery_state.state
 
         self.coordinator.last_reported = dt_util.utcnow()
@@ -577,7 +583,6 @@ class BatteryNotesBatteryPlusSensor(BatteryNotesBatteryPlusBaseSensor):
 
         self._attr_available = True
         self._attr_native_value = self.coordinator.rounded_battery_level
-        self._wrapped_attributes = wrapped_battery_state.attributes
 
         self._write_tracked_ha_state()
 
