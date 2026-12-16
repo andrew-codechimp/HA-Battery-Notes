@@ -2,13 +2,16 @@
 
 import asyncio
 import socket
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from datetime import timedelta
+from functools import partial
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import MagicMock, PropertyMock, call, patch
 
 import aiohttp
 import pytest
+from aiohttp import hdrs
 from custom_components.battery_notes.const import (
     DEFAULT_LIBRARY_URL,
     FALLBACK_LIBRARY_URL,
@@ -17,10 +20,16 @@ from custom_components.battery_notes.coordinator import MY_KEY, BatteryNotesDoma
 from custom_components.battery_notes.library import DATA_LIBRARY, Library
 from custom_components.battery_notes.library_updater import (
     HEADERS,
+    LibraryDownload,
     LibraryUpdater,
     LibraryUpdaterClient,
     LibraryUpdaterClientCommunicationError,
     LibraryUpdaterClientError,
+)
+from custom_components.battery_notes.store import (
+    STORAGE_KEY,
+    STORAGE_VERSION_MAJOR,
+    STORAGE_VERSION_MINOR,
 )
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant.common import (
@@ -35,6 +44,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.util import dt as dt_util
 
+LIBRARY_ETAG = 'W/"library-v1"'
+
 
 @pytest.fixture(autouse=True)
 def mock_library_client() -> Generator[MagicMock]:
@@ -44,7 +55,9 @@ def mock_library_client() -> Generator[MagicMock]:
         autospec=True,
     ) as mock_client:
         client = mock_client.return_value
-        client.async_get_data.return_value = load_fixture("library.json")
+        client.async_get_data.return_value = LibraryDownload(
+            load_fixture("library.json")
+        )
         yield client
 
 
@@ -69,9 +82,10 @@ async def test_download_library(
 ) -> None:
     """Test successful downloads persist content and the last update time."""
     content = load_fixture("library.json")
+    download = LibraryDownload(content)
     mock_library_client.async_get_data.side_effect = {
-        False: [content],
-        True: [LibraryUpdaterClientCommunicationError, content],
+        False: [download],
+        True: [LibraryUpdaterClientCommunicationError, download],
     }[fallback]
 
     await updater.get_library_updates()
@@ -79,8 +93,11 @@ async def test_download_library(
     assert (
         mock_library_client.async_get_data.await_args_list
         == {
-            False: [call(DEFAULT_LIBRARY_URL)],
-            True: [call(DEFAULT_LIBRARY_URL), call(FALLBACK_LIBRARY_URL)],
+            False: [call(DEFAULT_LIBRARY_URL, etag=None)],
+            True: [
+                call(DEFAULT_LIBRARY_URL, etag=None),
+                call(FALLBACK_LIBRARY_URL, etag=None),
+            ],
         }[fallback]
     )
     library_path = Path(hass.config.path(STORAGE_DIR, "battery_notes", "library.json"))
@@ -108,6 +125,156 @@ async def test_download_without_domain_config(
     assert MY_KEY not in hass.data
 
 
+async def test_revalidate_library(
+    hass: HomeAssistant,
+    hass_storage: dict[str, object],
+    updater: LibraryUpdater,
+    mock_library_client: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Another updater in the same session shares the ETag and keeps the file."""
+    content = load_fixture("library.json")
+    mock_library_client.async_get_data.side_effect = [
+        LibraryDownload(content, LIBRARY_ETAG),
+        LibraryDownload(content=None),
+    ]
+    await updater.get_library_updates()
+
+    path = Path(hass.config.path(STORAGE_DIR, "battery_notes", "library.json"))
+    original = await hass.async_add_executor_job(path.stat)
+    freezer.tick(timedelta(days=1))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert STORAGE_KEY not in hass_storage
+    assert "battery_notes.library_cache" not in hass_storage
+    await LibraryUpdater(hass).get_library_updates(startup=True)
+
+    assert mock_library_client.async_get_data.await_args_list == [
+        call(DEFAULT_LIBRARY_URL, etag=None),
+        call(DEFAULT_LIBRARY_URL, etag=LIBRARY_ETAG),
+    ]
+    current = await hass.async_add_executor_job(path.stat)
+    assert (current.st_ino, current.st_mtime_ns) == (
+        original.st_ino,
+        original.st_mtime_ns,
+    )
+    assert hass.data[MY_KEY].library_last_update == dt_util.utcnow()
+
+
+async def test_startup_ignores_persisted_etag(
+    updater: LibraryUpdater,
+    hass_storage: dict[str, object],
+    mock_library_client: MagicMock,
+) -> None:
+    """Startup checks with a fresh validator even if an older cache is on disk."""
+    content = load_fixture("library.json")
+    await updater.get_library_updates()
+    mock_library_client.async_get_data.reset_mock()
+    hass_storage[STORAGE_KEY] = {
+        "version": STORAGE_VERSION_MAJOR,
+        "minor_version": STORAGE_VERSION_MINOR,
+        "data": {
+            "library_cache": {
+                "url": DEFAULT_LIBRARY_URL,
+                "etag": LIBRARY_ETAG,
+                "sha256": sha256(content.encode()).hexdigest(),
+            }
+        },
+    }
+
+    await LibraryUpdater(updater.hass).get_library_updates(startup=True)
+
+    mock_library_client.async_get_data.assert_awaited_once_with(
+        DEFAULT_LIBRARY_URL, etag=None
+    )
+
+
+@pytest.mark.parametrize(
+    "change_file",
+    [
+        pytest.param(Path.unlink, id="missing"),
+        pytest.param(partial(Path.write_text, data="changed"), id="changed"),
+    ],
+)
+async def test_revalidate_requires_matching_local_file(
+    hass: HomeAssistant,
+    updater: LibraryUpdater,
+    mock_library_client: MagicMock,
+    change_file: Callable[[Path], object],
+) -> None:
+    """A stale validator cannot stop the updater from restoring the library."""
+    content = load_fixture("library.json")
+    mock_library_client.async_get_data.return_value = LibraryDownload(
+        content, LIBRARY_ETAG
+    )
+    await updater.get_library_updates()
+    path = Path(hass.config.path(STORAGE_DIR, "battery_notes", "library.json"))
+    await hass.async_add_executor_job(change_file, path)
+    mock_library_client.async_get_data.reset_mock()
+
+    await updater.get_library_updates()
+
+    mock_library_client.async_get_data.assert_awaited_once_with(
+        DEFAULT_LIBRARY_URL, etag=None
+    )
+    assert await hass.async_add_executor_job(path.read_text) == content
+
+
+async def test_revalidate_fallback_library(
+    updater: LibraryUpdater,
+    mock_library_client: MagicMock,
+) -> None:
+    """Each URL can revalidate only the file it supplied, even with identical bodies."""
+    content = load_fixture("library.json")
+    fallback_etag = '"fallback-v1"'
+    mock_library_client.async_get_data.side_effect = [
+        LibraryDownload(content, LIBRARY_ETAG),
+        LibraryUpdaterClientCommunicationError,
+        LibraryDownload(content, fallback_etag),
+        LibraryUpdaterClientCommunicationError,
+        LibraryDownload(content=None),
+    ]
+
+    await updater.get_library_updates()
+    await updater.get_library_updates()
+    await updater.get_library_updates()
+
+    assert mock_library_client.async_get_data.await_args_list == [
+        call(DEFAULT_LIBRARY_URL, etag=None),
+        call(DEFAULT_LIBRARY_URL, etag=LIBRARY_ETAG),
+        call(FALLBACK_LIBRARY_URL, etag=None),
+        call(DEFAULT_LIBRARY_URL, etag=None),
+        call(FALLBACK_LIBRARY_URL, etag=fallback_etag),
+    ]
+
+
+@pytest.mark.parametrize(
+    "new_etag",
+    [pytest.param(None, id="removed"), pytest.param('"library-v2"', id="changed")],
+)
+async def test_download_refreshes_validator(
+    updater: LibraryUpdater, mock_library_client: MagicMock, new_etag: str | None
+) -> None:
+    """A full response refreshes the validator even if the file is identical."""
+    content = load_fixture("library.json")
+    mock_library_client.async_get_data.side_effect = [
+        LibraryDownload(content, LIBRARY_ETAG),
+        LibraryDownload(content, new_etag),
+        LibraryDownload(content),
+    ]
+
+    await updater.get_library_updates()
+    await updater.get_library_updates()
+    await updater.get_library_updates()
+
+    assert mock_library_client.async_get_data.await_args_list == [
+        call(DEFAULT_LIBRARY_URL, etag=None),
+        call(DEFAULT_LIBRARY_URL, etag=LIBRARY_ETAG),
+        call(DEFAULT_LIBRARY_URL, etag=new_etag),
+    ]
+
+
 @pytest.mark.parametrize(
     "startup",
     [
@@ -131,8 +298,8 @@ async def test_download_failure(
     await updater.get_library_updates(startup=startup)
 
     assert mock_library_client.async_get_data.await_args_list == [
-        call(DEFAULT_LIBRARY_URL),
-        call(FALLBACK_LIBRARY_URL),
+        call(DEFAULT_LIBRARY_URL, etag=None),
+        call(FALLBACK_LIBRARY_URL, etag=None),
     ]
     assert caplog.text.count("Unable to update library") == int(not startup)
     assert hass.data[MY_KEY].library_last_update == last_update
@@ -162,9 +329,14 @@ async def test_invalid_download(
     content: str,
 ) -> None:
     """Test invalid downloads preserve the last valid library."""
+    mock_library_client.async_get_data.return_value = LibraryDownload(
+        load_fixture("library.json"), LIBRARY_ETAG
+    )
     await updater.get_library_updates()
     last_update = hass.data[MY_KEY].library_last_update
-    mock_library_client.async_get_data.return_value = content
+    mock_library_client.async_get_data.return_value = LibraryDownload(
+        content, '"rejected"'
+    )
 
     await updater.get_library_updates()
 
@@ -173,6 +345,13 @@ async def test_invalid_download(
     library_path = Path(hass.config.path(STORAGE_DIR, "battery_notes", "library.json"))
     assert await hass.async_add_executor_job(library_path.read_text) == load_fixture(
         "library.json"
+    )
+
+    mock_library_client.async_get_data.reset_mock()
+    mock_library_client.async_get_data.return_value = LibraryDownload(content=None)
+    await updater.get_library_updates()
+    mock_library_client.async_get_data.assert_awaited_once_with(
+        DEFAULT_LIBRARY_URL, etag=LIBRARY_ETAG
     )
 
 
@@ -254,7 +433,9 @@ async def test_daily_update(
         async_fire_time_changed(hass, dt_util.utcnow())
         await hass.async_block_till_done(wait_background_tasks=True)
 
-        mock_library_client.async_get_data.assert_awaited_once_with(DEFAULT_LIBRARY_URL)
+        mock_library_client.async_get_data.assert_awaited_once_with(
+            DEFAULT_LIBRARY_URL, etag=None
+        )
         assert library.is_loaded
         assert manager.call_count == int(enable_autodiscovery)
         assert manager.return_value.start_discovery.await_count == int(
@@ -301,10 +482,11 @@ async def test_concurrent_downloads(
     started = asyncio.Event()
     release = asyncio.Event()
 
-    async def download(_url: str) -> str:
+    async def download(_url: str, *, etag: str | None = None) -> LibraryDownload:
+        assert etag is None
         started.set()
         await release.wait()
-        return load_fixture("library.json")
+        return LibraryDownload(load_fixture("library.json"))
 
     mock_library_client.async_get_data.side_effect = download
     first = asyncio.create_task(updaters[0].get_library_updates())
@@ -324,16 +506,35 @@ async def test_client_download(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
     """Test the client passes download headers and returns response text."""
-    aioclient_mock.get(DEFAULT_LIBRARY_URL, text=load_fixture("library.json"))
+    content = load_fixture("library.json")
+    aioclient_mock.get(
+        DEFAULT_LIBRARY_URL, text=content, headers={hdrs.ETAG: LIBRARY_ETAG}
+    )
     client = LibraryUpdaterClient(async_get_clientsession(hass))
 
-    assert await client.async_get_data(DEFAULT_LIBRARY_URL) == load_fixture(
-        "library.json"
+    assert await client.async_get_data(DEFAULT_LIBRARY_URL) == LibraryDownload(
+        content, LIBRARY_ETAG
     )
     assert aioclient_mock.call_count == 1
     _, url, _, headers = aioclient_mock.mock_calls[0]
     assert str(url) == DEFAULT_LIBRARY_URL
     assert headers == HEADERS
+
+
+async def test_client_not_modified(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test a conditional request sends the original ETag and accepts a 304."""
+    aioclient_mock.get(DEFAULT_LIBRARY_URL, status=304)
+    client = LibraryUpdaterClient(async_get_clientsession(hass))
+
+    assert await client.async_get_data(
+        DEFAULT_LIBRARY_URL, etag=LIBRARY_ETAG
+    ) == LibraryDownload(content=None)
+    assert aioclient_mock.call_count == 1
+    _, url, _, headers = aioclient_mock.mock_calls[0]
+    assert str(url) == DEFAULT_LIBRARY_URL
+    assert headers == {**HEADERS, hdrs.IF_NONE_MATCH: LIBRARY_ETAG}
 
 
 @pytest.mark.parametrize(
@@ -383,7 +584,12 @@ async def test_client_failure(
 
 
 @pytest.mark.parametrize(
-    "status", [pytest.param(404, id="not-found"), pytest.param(500, id="server-error")]
+    "status",
+    [
+        pytest.param(304, id="unsolicited-not-modified"),
+        pytest.param(404, id="not-found"),
+        pytest.param(500, id="server-error"),
+    ],
 )
 async def test_client_http_failure(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, status: int

@@ -15,6 +15,7 @@ from custom_components.battery_notes.const import (
 from custom_components.battery_notes.coordinator import MY_KEY, BatteryNotesDomainConfig
 from custom_components.battery_notes.discovery import DiscoveryManager
 from custom_components.battery_notes.library import Library, ModelInfo
+from custom_components.battery_notes.library_updater import LibraryDownload
 from pytest_homeassistant.common import MockConfigEntry, load_fixture
 from syrupy.assertion import SnapshotAssertion
 
@@ -36,7 +37,7 @@ def mock_library_download() -> Generator[AsyncMock]:
     """Keep library downloads independent of the network."""
     with patch(
         "custom_components.battery_notes.library_updater.LibraryUpdaterClient.async_get_data",
-        return_value=load_fixture("library.json"),
+        return_value=LibraryDownload(load_fixture("library.json")),
     ) as download:
         yield download
 
