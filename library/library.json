@@ -14060,6 +14060,12 @@
             "model": "Video Doorbell E340",
             "model_id": "T8214",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "Xiaomi",
+            "model": "Mi temperature and humidity sensor",
+            "model_id": "WSDCGQ01LM",
+            "battery_type": "CR2032"
         }
     ]
 }
