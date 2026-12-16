@@ -1,4 +1,4 @@
-## 2418 Devices in library
+## 2419 Devices in library
 
 This file is auto generated, do not modify
 
@@ -570,6 +570,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Ecowitt                                         |Weather Station                                                                               |2× AA                     |WH85                                                                                  |
 |Ecowitt                                         |wh31                                                                                          |2× AA                     |                                                                                      |
 |Ecowitt                                         |wh34                                                                                          |AA                        |                                                                                      |
+|Ecowitt                                         |wh40                                                                                          |AA                        |                                                                                      |
 |Ecowitt                                         |WH51                                                                                          |AA                        |                                                                                      |
 |Ecowitt                                         |wh52                                                                                          |AA                        |                                                                                      |
 |Ecowitt                                         |wh57                                                                                          |2× AA                     |                                                                                      |
