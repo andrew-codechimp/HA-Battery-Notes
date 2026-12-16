@@ -1,4 +1,4 @@
-## 2420 Devices in library
+## 2422 Devices in library
 
 This file is auto generated, do not modify
 
@@ -742,6 +742,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |eQ3                                             |HmIP-STE2-PCB                                                                                 |2× AA                     |                                                                                      |
 |Eufy                                            |G30                                                                                           |Rechargeable              |                                                                                      |
 |Eufy                                            |RoboVac G10 Hybrid                                                                            |Rechargeable              |                                                                                      |
+|Eufy                                            |Video Doorbell E340                                                                           |Rechargeable              |T8214                                                                                 |
 |Eufy                                            |Video Doorbell E340                                                                           |Rechargeable              |T8214                                                                                 |
 |Eufy Security                                   |T8113                                                                                         |Rechargeable              |                                                                                      |
 |Eufy Security                                   |T8113-V                                                                                       |Rechargeable              |                                                                                      |
@@ -2300,6 +2301,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Xiaomi                                          |Mi motion sensor                                                                              |CR2450                    |RTCGQ01LM                                                                             |
 |Xiaomi                                          |Mi motion sensor (RTCGQ01LM)                                                                  |CR2450                    |                                                                                      |
 |Xiaomi                                          |Mi Scale V1                                                                                   |CR2032                    |                                                                                      |
+|Xiaomi                                          |Mi temperature and humidity sensor                                                            |CR2032                    |WSDCGQ01LM                                                                            |
 |Xiaomi                                          |Mi temperature and humidity sensor (WSDCGQ01LM)                                               |CR2032                    |                                                                                      |
 |Xiaomi                                          |Mi wireless switch                                                                            |CR2032                    |WXKG01LM                                                                              |
 |Xiaomi                                          |Mi wireless switch (WXKG01LM)                                                                 |CR2032                    |                                                                                      |
