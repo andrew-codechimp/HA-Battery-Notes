@@ -1,4 +1,4 @@
-## 2422 Devices in library
+## 2423 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1443,6 +1443,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Philips                                         |SML001                                                                                        |2× AAA                    |                                                                                      |
 |Philips                                         |SML002                                                                                        |2× AA                     |                                                                                      |
 |Philips Hue                                     |SML001                                                                                        |2× AAA                    |                                                                                      |
+|Phytronic Moisture                              |Soil moisture sensor with configurable measurement interval                                   |2× AA                     |SoilSensor-01                                                                         |
 |PitPat                                          |GPS Tracker                                                                                   |Rechargeable              |                                                                                     6|
 |PLab                                            |Home Buttons                                                                                  |Rechargeable              |                                                                                      |
 |PLab                                            |Home Buttons Mini                                                                             |2× AA                     |                                                                                      |
