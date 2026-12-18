@@ -14071,6 +14071,13 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "Phytronic Moisture",
+            "model": "Soil moisture sensor with configurable measurement interval",
+            "model_id": "SoilSensor-01",
+            "battery_type": "AA",
+            "battery_quantity": 2
         }
     ]
 }
