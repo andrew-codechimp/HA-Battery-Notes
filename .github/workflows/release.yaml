@@ -40,6 +40,6 @@ jobs:
           subject-path: ${{ github.workspace }}/custom_components/battery_notes/battery_notes.zip
 
       - name: "Upload the ZIP file to the release"
-        uses: softprops/action-gh-release@v3.0.5
+        uses: softprops/action-gh-release@v3.0.6
         with:
           files: ${{ github.workspace }}/custom_components/battery_notes/battery_notes.zip
