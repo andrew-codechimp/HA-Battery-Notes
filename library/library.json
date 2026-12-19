@@ -14085,6 +14085,11 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "Sunricher",
+            "model": "ZG2833K4_EU06",
+            "battery_type": "CR2450"
         }
     ]
 }
