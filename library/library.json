@@ -14078,6 +14078,13 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "tado\u00b0 GmbH",
+            "model": "Wireless Temperature Sensor X",
+            "model_id": "6",
+            "battery_type": "AAA",
+            "battery_quantity": 3
         }
     ]
 }
