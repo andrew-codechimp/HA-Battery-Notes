@@ -1,4 +1,4 @@
-## 2423 Devices in library
+## 2424 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1828,6 +1828,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |Tado                                            |VA04                                                                                          |USB-C Rechargeable Pack   |                                                                                      |
 |tado° GmbH                                      |Smart Radiator Thermostat X                                                                   |Rechargeable              |                                                                                     1|
 |tado° GmbH                                      |Smart Thermostat X                                                                            |3× AAA                    |RU04                                                                                  |
+|tado° GmbH                                      |Wireless Temperature Sensor X                                                                 |3× AAA                    |                                                                                     6|
 |tado° GmbH                                      |Wireless Temperature Sensor X (3)                                                             |3× LR03                   |                                                                                      |
 |Tedee                                           |Tedee GO                                                                                      |3× CR123A                 |                                                                                      |
 |Tedee                                           |Tedee PRO                                                                                     |Rechargeable              |                                                                                      |
