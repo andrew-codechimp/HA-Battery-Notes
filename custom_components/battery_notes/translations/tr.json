@@ -369,13 +369,13 @@
                 "step": {
                     "select_device": {
                         "data": {
-                            "device_id": "Device"
+                            "device_id": "Cihaz"
                         },
                         "data_description": {
                             "device_id": "The device this battery note should be linked to."
                         },
                         "description": "The battery note {name} was linked to a device which has been split into multiple devices.\n\nSelect the device this battery note should be linked to, or leave empty to remove the battery note.",
-                        "title": "Select device for {name}"
+                        "title": "{name} cihazını seç"
                     }
                 }
             },
@@ -389,9 +389,9 @@
     "selector": {
         "battery_low_event_types": {
             "options": {
-                "all": "All",
+                "all": "Tümü",
                 "low_state_transitions": "Low-state transitions",
-                "reminders": "Reminders"
+                "reminders": "Anımsatıcılar"
             }
         }
     },
@@ -417,7 +417,7 @@
             "description": "Triggers when a battery becomes low or a low battery reminder is raised.\nAutomations using this trigger must use Queued mode (`mode: queued`) because one action call can raise events for multiple battery notes in quick succession.",
             "fields": {
                 "event_types": {
-                    "name": "Event types",
+                    "name": "Etkinlik türleri",
                     "description": "All triggers when a battery becomes low and on reminders raised by Check Battery Low. Select Low-state transitions for low battery transitions only, or Reminders for action reminders."
                 }
             }
