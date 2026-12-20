@@ -1772,6 +1772,13 @@
         },
         {
             "manufacturer": "Aqara",
+            "model": "Radiator Thermostat W600",
+            "model_id": "18437",
+            "battery_type": "AA",
+            "battery_quantity": 2
+        },
+        {
+            "manufacturer": "Aqara",
             "model": "Radiator thermostat W600",
             "model_id": "WT-A03E",
             "battery_type": "AA",
@@ -14090,13 +14097,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "Aqara",
-            "model": "Radiator Thermostat W600",
-            "model_id": "18437",
-            "battery_type": "AA",
-            "battery_quantity": 2
         }
     ]
 }
