@@ -22,7 +22,7 @@ You must specify either a device_id or entity_id, entity_id will be used in pref
 
 For getting a response or raising events for devices that haven't replaced their battery.  
 
-The action will raise a seperate [battery_not_replaced](./events.md#battery-not-replaced) event for each device where its last replaced date is older than the number of days specified.  
+The action will raise a separate [battery_not_replaced](./events.md#battery-not-replaced) event for each device where its last replaced date is older than the number of days specified.  
 
 Use the [Battery Was Not Replaced trigger](./triggers.md#battery-was-not-replaced)
 to react to those events with target selection. The trigger fires when this
@@ -48,7 +48,7 @@ See how to use this action in the [community contributions](./community.md)
 
 For getting a response or raising events for devices that haven't reported their battery level.  
 
-The action will raise a seperate [battery_not_reported](./events.md#battery-not-reported) event for each device where its last reported date is older than the number of days specified.  
+The action will raise a separate [battery_not_reported](./events.md#battery-not-reported) event for each device where its last reported date is older than the number of days specified.  
 
 Use the [Battery Was Not Reported trigger](./triggers.md#battery-was-not-reported)
 to react to those events with target selection. The trigger fires when this
@@ -72,7 +72,7 @@ See how to use this action in the [community contributions](./community.md)
 
 For getting a response or raising events for devices that have a battery low status.  
 
-The action will raise a seperate [battery_threshold](./events.md#battery-threshold) event for each device that have a battery low status.  
+The action will raise a separate [battery_threshold](./events.md#battery-threshold) event for each device that have a battery low status.  
 
 You can use this action as a reminder that is convenient to you, e.g. when you wake up, once a week etc.  The event has a boolean data item `reminder` to determine if the event was raised by this action or the device battery going to a low state.
 
