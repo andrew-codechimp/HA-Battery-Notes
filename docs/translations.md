@@ -16,7 +16,7 @@ Next translate a string
 
 - Select the language you want to contribute to from the dashboard.
 - Click Translate All.
-- Find the string you want to edit, missing translation are marked red.
+- Find the string you want to edit, missing translations are marked red.
 - Fill in or modify the translation and click Save.
 - Repeat for other translations.
 

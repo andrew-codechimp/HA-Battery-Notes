@@ -37,7 +37,7 @@ Once you have [installed the integration](https://github.com/andrew-codechimp/HA
 
 - Go to Settings/Integrations/Battery Notes and click Add Battery Note.
 - Choose Device or Entity and click next. Device will automatically detect a battery and will work for most common devices, you should use entity if your device has multiple batteries or when an entity does not have a device.
-- Choose your device or entity from the drop down and click next.
+- Choose your device or entity from the dropdown and click next.
 - Enter the battery type and quantity and optionally a battery low threshold and click submit.
 
 !!! info
@@ -46,7 +46,7 @@ Once you have [installed the integration](https://github.com/andrew-codechimp/HA
 
 ## Battery Percentage Template
 
-This is for where a device does not have a typical battery percentage (or it is innacurate) but still provides an indication of the level, such as a string, boolean or voltage.  
+This is for where a device does not have a typical battery percentage (or it is inaccurate) but still provides an indication of the level, such as a string, boolean or voltage.  
 Specifying a template for devices without a typical battery percentage will create a battery+ sensor.  
 You can specify a template that must return a percentage (0-100).
 
@@ -56,7 +56,7 @@ See [templates](./templates.md) for examples.
 
 ## Battery Low Template
 
-This is for where a device does not have a typical battery percentage or battery low boolean (or it is innacurate) but still provides an indication of the level, such as a string, boolean or voltage.  
+This is for where a device does not have a typical battery percentage or battery low boolean (or it is inaccurate) but still provides an indication of the level, such as a string, boolean or voltage.  
 The battery percentage template above will also trigger low battery events/states so the battery low template is for legacy use.  
 You can specify a template that must return true when the battery is deemed low.
 
@@ -72,7 +72,7 @@ If you switch this on both Battery+ and Battery Low will not go unavailable when
 ## Filter Outliers
 
 This is for when a device occasionally erroneously reports a very low battery level before going back to its true value, which causes battery low events to be raised.  
-If you switch this on for a device then that devices battery low events will be delayed until it has three consistently low states.
+If you switch this on for a device then that device's battery low events will be delayed until it has three consistently low states.
 
 ## Community Contributions
 

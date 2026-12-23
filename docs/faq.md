@@ -36,7 +36,7 @@ The field appears as a note attribute on Battery Type, Battery Plus and Battery 
 
 By default Battery Notes filters the device list to only devices with a battery, if you want to add a battery note to a random device then you can disable this filtering by turning on the Show all devices configuration setting.
 
-## Can I add a battery note to non smart devices?
+## Can I add a battery note to non-smart devices?
 
 Not directly, but I have created a small integration called [Fake Devices](https://github.com/andrew-codechimp/HA-Fake-Devices) which allows you to create a device that you can add a battery note to. Ensure you have disabled the filtering to devices with batteries to see them.
 
@@ -149,7 +149,7 @@ A Battery Note no longer has entities itself, but you can still see all the enti
 
 ## Why do I have a battery_notes section in my configuration.yaml?
 
-This was required prior to version 3, you can safely remove it and and any configuration details within it.  Once you have removed it and saved your configuration ensure you go into developer tools and check your configuration before restarting Home Assistant.
+This was required prior to version 3, you can safely remove it and any configuration details within it.  Once you have removed it and saved your configuration ensure you go into developer tools and check your configuration before restarting Home Assistant.
 
 ## How do I install pre-release versions via Marketplace?
 

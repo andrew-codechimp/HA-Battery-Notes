@@ -4,7 +4,7 @@
 
 ### Battery State Card
 
-Using the excellent [Battery State Card](https://github.com/maxwroc/battery-state-card) by maxwroc you can easily display devices with their batteries required where the devices battery threshold indicates it's low and show be replaced.
+Using the excellent [Battery State Card](https://github.com/maxwroc/battery-state-card) by maxwroc you can easily display devices with their batteries required where the device's battery threshold indicates it's low and should be replaced.
 
 Example configuration, see maxwroc's repo for more details.
 
@@ -36,7 +36,7 @@ type: custom:battery-notes-card
 title: Battery Levels
 ```
 
-### Get a markdown summary of your battery quantities
+### Get a Markdown summary of your battery quantities
 
 This is from the excellent German blog [Smart Live](https://smart-live.net/battery-notes-batteriemanagement-mit-home-assistant/)  
 The overview video is available on YouTube [here](https://youtu.be/D403Vy2VaFA)
@@ -67,7 +67,7 @@ The overview video is available on YouTube [here](https://youtu.be/D403Vy2VaFA)
 ### Search for devices with a particular battery
 
 Again from the excellent [Smart Live](https://smart-live.net/battery-notes-batteriemanagement-mit-home-assistant/)  
-This requires creating a helper of type text called `Battery search` with a max length of 20, which you can then reference in the below yaml on a dashboard.
+This requires creating a helper of type text called `Battery search` with a max length of 20, which you can then reference in the below YAML on a dashboard.
 
 ``` yaml
 type: vertical-stack
@@ -332,7 +332,7 @@ actions:
 
 Mark a battery as replaced when there is an increase in battery level.
 
-This gives the option of adding other actions that the built in automatic replacement would not provide.
+This gives the option of adding other actions that the built-in automatic replacement would not provide.
 
 !!! note
 
@@ -425,7 +425,7 @@ actions:
 ### Check Battery Last Replaced - Response Variable
 
 This script can be used to call the check battery last replaced action and get a response for those not replaced in the last 365 days.  
-It then adds all devices to a todo list.
+It then adds all devices to a to-do list.
 
 ``` yaml
 sequence:
