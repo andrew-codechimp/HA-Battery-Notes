@@ -30,7 +30,7 @@ dev = [
     "homeassistant==2026.12.0",
     "mypy==2.4.0",
     "pytest-cov",
-    "pytest-homeassistant==2026.12.0",
+    "pytest-homeassistant[bluetooth]==2026.12.0",
     "ruff",
     "zensical",
 ]
