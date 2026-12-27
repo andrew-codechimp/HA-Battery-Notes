@@ -14102,6 +14102,12 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "tado\u00b0 GmbH",
+            "model": "Smart Radiator Thermostat X",
+            "model_id": "9",
+            "battery_type": "Rechargeable"
         }
     ]
 }
