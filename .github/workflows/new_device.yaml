@@ -131,7 +131,7 @@ jobs:
             It closes issue #${{ github.event.issue.number }}
 
             If Battery Notes is useful to you please
-            [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png)](https://www.buymeacoffee.com/codechimp)
+            [!["Buy Me A Coffee"](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://www.buymeacoffee.com/codechimp)
           branch: "device-${{ env.BRANCH }}"
 
       - name: Close Issue
@@ -145,4 +145,4 @@ jobs:
             If Battery Notes is useful to you please
 
 
-            [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png)](https://www.buymeacoffee.com/codechimp)
+            [!["Buy Me A Coffee"](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://www.buymeacoffee.com/codechimp)

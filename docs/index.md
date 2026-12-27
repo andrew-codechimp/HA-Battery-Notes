@@ -15,7 +15,7 @@ _Please ⭐ this repo on [GitHub](https://github.com/andrew-codechimp/HA-Battery
 
 _If you want to show your support please_
 
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/yellow_img.png)](https://www.buymeacoffee.com/codechimp)
+[!["Buy Me A Coffee"](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://www.buymeacoffee.com/codechimp)
 
 ## Features
 
