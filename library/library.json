@@ -10554,6 +10554,12 @@
         },
         {
             "manufacturer": "tado\u00b0 GmbH",
+            "model": "Wireless Temperature Sensor X",
+            "model_id": "8",
+            "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "tado\u00b0 GmbH",
             "model": "Wireless Temperature Sensor X (3)",
             "hw_version": "SU04",
             "battery_type": "LR03",
@@ -14107,12 +14113,6 @@
         {
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
-            "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "tado\u00b0 GmbH",
-            "model": "Wireless Temperature Sensor X",
-            "model_id": "8",
             "battery_type": "Rechargeable"
         }
     ]
