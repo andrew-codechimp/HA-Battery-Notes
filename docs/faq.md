@@ -168,4 +168,6 @@ Restart Home Assistant
 
 ## How can I show my support?
 
-[!["Buy Me A Coffee"](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://www.buymeacoffee.com/codechimp)
+<a href="https://www.buymeacoffee.com/codechimp">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="273">
+</a>
