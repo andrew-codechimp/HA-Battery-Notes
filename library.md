@@ -1,4 +1,4 @@
-## 2429 Devices in library
+## 2430 Devices in library
 
 This file is auto generated, do not modify
 
@@ -1760,6 +1760,7 @@ Request new devices to be added to the library [here](https://github.com/andrew-
 |SONOFF                                          |Wireless button (SNZB-01)                                                                     |CR2450                    |                                                                                      |
 |SONOFF                                          |Wireless button (SNZB-01P)                                                                    |CR2477                    |                                                                                      |
 |SONOFF                                          |ZBCurtain                                                                                     |Rechargeable              |                                                                                      |
+|SONOFF                                          |Zigbee dual-channel smart water valve                                                         |4× AA                     |SWV-ZF2                                                                               |
 |SONOFF                                          |Zigbee PIR sensor                                                                             |CR2477                    |SBZB-03P                                                                              |
 |SONOFF                                          |Zigbee PIR sensor (SNZB-03P)                                                                  |CR2477                    |                                                                                      |
 |SONOFF                                          |Zigbee smart curtain motor                                                                    |Rechargeable              |ZBCurtain                                                                             |
