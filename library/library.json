@@ -14114,6 +14114,12 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "SONOFF",
+            "model": "Four-way wireless button",
+            "model_id": "SNZB-01M",
+            "battery_type": "CR2477"
         }
     ]
 }
