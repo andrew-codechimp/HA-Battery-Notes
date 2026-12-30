@@ -9912,6 +9912,12 @@
         },
         {
             "manufacturer": "SONOFF",
+            "model": "Four-way wireless button",
+            "model_id": "SNZB-01M",
+            "battery_type": "CR2477"
+        },
+        {
+            "manufacturer": "SONOFF",
             "model": "Motion sensor",
             "model_id": "SNZB-03",
             "hw_version": "1",
@@ -14121,12 +14127,6 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
-        },
-        {
-            "manufacturer": "SONOFF",
-            "model": "Four-way wireless button",
-            "model_id": "SNZB-01M",
-            "battery_type": "CR2477"
         }
     ]
 }
