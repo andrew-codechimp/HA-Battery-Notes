@@ -14114,6 +14114,13 @@
             "manufacturer": "ZVIDAR",
             "model": "Z-CM-V01",
             "battery_type": "Rechargeable"
+        },
+        {
+            "manufacturer": "SONOFF",
+            "model": "Zigbee dual-channel smart water valve",
+            "model_id": "SWV-ZF2",
+            "battery_type": "AA",
+            "battery_quantity": 4
         }
     ]
 }
