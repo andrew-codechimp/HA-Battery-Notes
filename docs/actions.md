@@ -40,7 +40,7 @@ See how to use this action in the [community contributions](./community.md)
 | <div style="width:200px">Data attribute</div> | Optional | Description                                                                              |
 | --------------------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
 | `days_last_replaced`                          | `no`     | The number of days since a device last had its battery replaced.                         |
-| `raise_events`                                | `yes`    | Raise events for for each matching device for use in automation triggers (default true). |
+| `raise_events`                                | `yes`    | Raise events for each matching device for use in automation triggers (default true).     |
 
 ## Check Battery Last Reported
 
@@ -64,7 +64,7 @@ See how to use this action in the [community contributions](./community.md)
 | <div style="width:200px">Data attribute</div> | Optional | Description                                                                              |
 | --------------------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
 | `days_last_reported`                          | `no`     | The number of days since a device last reported its battery level.                       |
-| `raise_events`                                | `yes`    | Raise events for for each matching device for use in automation triggers (default true). |
+| `raise_events`                                | `yes`    | Raise events for each matching device for use in automation triggers (default true).     |
 
 ## Check Battery Low
 
@@ -80,4 +80,4 @@ See how to use this action in the [community contributions](./community.md)
 
 | <div style="width:200px">Data attribute</div> | Optional | Description                                                                              |
 | --------------------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
-| `raise_events`                                | `yes`    | Raise events for for each matching device for use in automation triggers (default true). |
+| `raise_events`                                | `yes`    | Raise events for each matching device for use in automation triggers (default true).     |

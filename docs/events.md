@@ -97,7 +97,7 @@ This is fired when a battery level increases by at least the effective
 percentage points). The threshold can be changed in the
 [configuration settings](./configuration.md) or overridden for a battery note.
 
-It deliberately does not update the battery_replaced sensor allowing you to choose how you want to handle this.  The increase theshold allows for detecting/handling of partially charged batteries rather than just full batteries.  
+It deliberately does not update the battery_replaced sensor allowing you to choose how you want to handle this.  The increase threshold allows for detecting/handling of partially charged batteries rather than just full batteries.  
 An example automation below shows how to update the battery_replaced.
 
 !!! note
