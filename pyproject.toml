@@ -53,6 +53,9 @@ asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
     # Home Assistant intentionally subclasses aiohttp application.
     "ignore:Inheritance class HomeAssistantApplication from web.Application is discouraged:DeprecationWarning:homeassistant.components.http.server",
+    # Home Assistant's HTTP server uses legacy aiohttp app and request keys.
+    'ignore:It is recommended to use web\.AppKey instances for keys\.:aiohttp.web_exceptions.NotAppKeyWarning:homeassistant\.components\.http\.server$',
+    'ignore:It is recommended to use web\.RequestKey instances for keys\.:aiohttp.web_exceptions.NotAppKeyWarning:homeassistant\.components\.http\.(auth|const)$',
     # Backoff uses an asyncio API deprecated in Python 3.14.
     "ignore:'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16:DeprecationWarning:(backoff._decorator|backoff._async)",
 ]
