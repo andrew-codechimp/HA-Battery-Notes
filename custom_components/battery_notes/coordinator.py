@@ -156,7 +156,7 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
     _outlier_filter: LowOutlierFilter | None = None
     _link_retry_delay: timedelta = timedelta(minutes=2)
 
-    def __init__(  # noqa: PLR0912
+    def __init__(
         self,
         hass: HomeAssistant,
         config_entry: BatteryNotesConfigEntry,
@@ -226,7 +226,11 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
                 self.battery_low_threshold,
             )
 
-        # If there is not a last replaced, set to device created date if not epoch
+        self._set_default_last_replaced()
+        self._set_default_last_reported()
+
+    def _set_default_last_replaced(self) -> None:
+        """If there is not a last replaced, set to device created date if not epoch."""
         device_registry = dr.async_get(self.hass)
         entity_registry = er.async_get(self.hass)
         if not self.last_replaced:
@@ -250,7 +254,8 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
             if last_replaced:
                 self.last_replaced = last_replaced
 
-        # If there is not a last_reported set to now
+    def _set_default_last_reported(self) -> None:
+        """If there is not a last_reported set to now."""
         if not self.last_reported:
             last_reported = dt_util.utcnow()
             _LOGGER.debug(
