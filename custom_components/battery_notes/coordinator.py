@@ -21,15 +21,21 @@ from homeassistant.const import (
     STATE_UNKNOWN,
     EntityStateAttribute,
 )
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
     issue_registry as ir,
 )
+from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.entity_registry import RegistryEntry
-from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.event import (
+    EventStateChangedData,
+    async_call_later,
+    async_track_entity_registry_updated_event,
+    async_track_state_change_event,
+)
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
@@ -72,8 +78,6 @@ from .const import (
     LAST_REPLACED,
     LAST_REPORTED,
     LAST_REPORTED_LEVEL,
-    PREVIOUS_ENTITY_LOW,
-    PREVIOUS_ENTITY_PERCENTAGE,
 )
 from .filters import LowOutlierFilter
 from .store import REPORTED_SAVE_DELAY, SAVE_DELAY, BatteryNotesStorage
@@ -119,6 +123,7 @@ class BatteryNotesData:
     domain_config: BatteryNotesDomainConfig
     store: BatteryNotesStorage
     loaded_subentries: dict[str, ConfigSubentry]
+    source_reload: Debouncer[None]
     subentry_coordinators: dict[str, BatteryNotesSubentryCoordinator] | None = None
 
 
@@ -309,128 +314,37 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
     def _link_to_source(self) -> bool:
         """Link the note to its configured source."""
         linked = (
-            self._link_to_source_by_entity()
+            self._link_to_source_by_entity(self.source_entity_id)
             if self.source_entity_id
             else self._link_to_source_by_device()
         )
-        if not linked:
-            return False
-
-        self._store_wrapped_entities()
-        self._check_wrapped_entities_and_fallback()
-        return True
-
-    def _link_to_source_by_entity(self) -> bool:
-        """Get the source entity, determine name and associate our wrapped battery if available."""
-        entity_registry = er.async_get(self.hass)
-        if self.source_entity_id:
-            entity = entity_registry.async_get(self.source_entity_id)
-
-            if not entity:
-                _LOGGER.warning(
-                    "%s is orphaned, unable to find entity %s",
-                    self.subentry.subentry_id,
-                    self.source_entity_id,
-                )
-                return False
-
+        if linked:
             ir.async_delete_issue(
                 self.hass,
                 DOMAIN,
                 missing_device_issue_id(self.subentry.subentry_id),
                 defer_to_refresh=True,
             )
+        return linked
 
-            self.device_id = entity.device_id
-            device_class = entity.device_class or entity.original_device_class
-            unit_of_measurement = self._source_unit_of_measurement(entity)
-            # Sensor and binary sensor battery device classes share the same value
-            if (
-                entity.domain == SENSOR_DOMAIN
-                and device_class == SensorDeviceClass.BATTERY
-                and unit_of_measurement == PERCENTAGE
-            ):
-                self.wrapped_battery = entity
-            elif (
-                entity.domain == BINARY_SENSOR_DOMAIN
-                and device_class == BinarySensorDeviceClass.BATTERY
-            ):
-                self.wrapped_battery_low = entity
-            else:
-                _LOGGER.debug(
-                    "%s is not a battery entity device_class: %s unit_of_measurement: %s",
-                    self.source_entity_id,
-                    device_class,
-                    unit_of_measurement,
-                )
+    def _link_to_source_by_entity(self, entity_id: str) -> bool:
+        """Use the configured entity and its current device."""
+        entity = er.async_get(self.hass).async_get(entity_id)
+        if not entity:
+            _LOGGER.warning(
+                "%s is orphaned, unable to find entity %s",
+                self.subentry.subentry_id,
+                entity_id,
+            )
+            return False
 
-            self.device_name = self.subentry.title
+        self.device_id = entity.device_id
+        self._select_battery_source([entity])
         return True
 
     def _link_to_source_by_device(self) -> bool:
-        """Get the source device determine name and associate our wrapped battery if available."""
-        device_registry = dr.async_get(self.hass)
-        entity_registry = er.async_get(self.hass)
-
-        if self.device_id is not None:
-            device_entities: list[RegistryEntry] = (
-                entity_registry.entities.get_entries_for_device_id(
-                    self.device_id, include_disabled_entities=False
-                )
-            )
-
-            candidates = (
-                entity
-                for entity in device_entities
-                if entity.domain in [SENSOR_DOMAIN, BINARY_SENSOR_DOMAIN]
-                and entity.platform
-                and entity.platform != DOMAIN
-            )
-
-            # Sort entities to prioritize SENSOR_DOMAIN before BINARY_SENSOR_DOMAIN
-            sorted_entities = sorted(
-                candidates,
-                key=lambda e: (e.domain != SENSOR_DOMAIN, e.entity_id),
-            )
-
-            for entity in sorted_entities:
-                device_class = entity.device_class or entity.original_device_class
-
-                if entity.domain == SENSOR_DOMAIN:
-                    if device_class != SensorDeviceClass.BATTERY:
-                        continue
-                    if self._source_unit_of_measurement(entity) != PERCENTAGE:
-                        continue
-                    self.wrapped_battery = entity_registry.async_get(entity.entity_id)
-                    break
-
-                if entity.domain == BINARY_SENSOR_DOMAIN:
-                    if device_class != BinarySensorDeviceClass.BATTERY:
-                        continue
-                    self.wrapped_battery_low = entity_registry.async_get(
-                        entity.entity_id
-                    )
-                    if self.wrapped_battery:
-                        break
-
-        device_entry = None
-        if self.device_id:
-            device_entry = device_registry.async_get(self.device_id)
-        if device_entry:
-            self.device_name = (
-                self.subentry.title
-                if self.subentry
-                else device_entry.name_by_user or device_entry.name or ""
-            )
-            ir.async_delete_issue(
-                self.hass,
-                DOMAIN,
-                missing_device_issue_id(self.subentry.subentry_id),
-                defer_to_refresh=True,
-            )
-        else:
-            self.device_name = self.subentry.title
-
+        """Find battery sources on the configured device."""
+        if not self.device_id or not dr.async_get(self.hass).async_get(self.device_id):
             _LOGGER.warning(
                 "%s is orphaned, unable to find device %s",
                 self.subentry.subentry_id,
@@ -438,7 +352,125 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
             )
             return False
 
+        entities = er.async_get(self.hass).entities.get_entries_for_device_id(
+            self.device_id, include_disabled_entities=False
+        )
+        self._select_battery_source(
+            sorted(
+                (
+                    entity
+                    for entity in entities
+                    if entity.domain in (SENSOR_DOMAIN, BINARY_SENSOR_DOMAIN)
+                    and entity.platform
+                    and entity.platform != DOMAIN
+                ),
+                key=lambda entity: (entity.domain != SENSOR_DOMAIN, entity.entity_id),
+            )
+        )
         return True
+
+    def _select_battery_source(self, candidates: list[RegistryEntry]) -> None:
+        """Prefer a confirmed percentage source over a previous link or binary sensor."""
+        pending: dict[str, RegistryEntry] = {}
+        for entity in candidates:
+            device_class = entity.device_class or entity.original_device_class
+            if (
+                entity.domain == SENSOR_DOMAIN
+                and device_class == SensorDeviceClass.BATTERY
+            ):
+                unit = self._source_unit_of_measurement(entity)
+                if unit == PERCENTAGE:
+                    self.wrapped_battery = entity
+                    return
+                if (
+                    unit is None
+                    and not entity.disabled
+                    and entity.platform != DOMAIN
+                    and entity.device_id == self.device_id
+                ):
+                    pending[entity.entity_id] = entity
+            elif (
+                entity.domain == BINARY_SENSOR_DOMAIN
+                and device_class == BinarySensorDeviceClass.BATTERY
+            ):
+                self.wrapped_battery_low = entity
+
+        if not pending or self.battery_percentage_template is not None:
+            return
+
+        previous_id = self._previous_battery_source_id()
+        if previous_id and previous_id in pending:
+            self.wrapped_battery = pending[previous_id]
+            self.wrapped_battery_low = None
+            _LOGGER.debug(
+                "Using previous Battery+ source %s while waiting for its unit",
+                previous_id,
+            )
+            return
+
+        for entity in pending.values():
+            self._track_battery_unit(entity)
+
+    def _previous_battery_source_id(self) -> str | None:
+        """Read the source saved by this note's Battery+ sensor."""
+        registry = er.async_get(self.hass)
+        plus_id = registry.async_get_entity_id(
+            SENSOR_DOMAIN,
+            DOMAIN,
+            f"{self.subentry.unique_id}_battery_plus",
+        )
+        if not plus_id or not (wrapper := registry.async_get(plus_id)):
+            return None
+        options = wrapper.options.get(DOMAIN)
+        return options.get("entity_id") if options else None
+
+    def _track_battery_unit(self, source: RegistryEntry) -> None:
+        """Wait for an unconfirmed battery sensor to report a percentage unit."""
+        registry = er.async_get(self.hass)
+        remove_listeners: list[CALLBACK_TYPE] = []
+
+        @callback
+        def _unsubscribe() -> None:
+            for remove in remove_listeners:
+                remove()
+            remove_listeners.clear()
+
+        @callback
+        def _unit_changed(
+            event: Event[EventStateChangedData]
+            | Event[er.EventEntityRegistryUpdatedData],
+        ) -> None:
+            entity = registry.async_get(source.id)
+            if (
+                entity is None
+                or entity.disabled
+                or (self.source_entity_id and entity.entity_id != self.source_entity_id)
+                or (not self.source_entity_id and entity.device_id != self.device_id)
+                or (entity.device_class or entity.original_device_class)
+                != SensorDeviceClass.BATTERY
+                or self.subentry.subentry_id not in self.config_entry.subentries
+            ):
+                return
+            if self._source_unit_of_measurement(entity) == PERCENTAGE:
+                _unsubscribe()
+                self.config_entry.runtime_data.source_reload.async_schedule_call()
+            elif "old_entity_id" in event.data:
+                _unsubscribe()
+                _subscribe(entity.entity_id)
+
+        @callback
+        def _subscribe(entity_id: str) -> None:
+            remove_listeners.extend(
+                (
+                    async_track_state_change_event(self.hass, entity_id, _unit_changed),
+                    async_track_entity_registry_updated_event(
+                        self.hass, entity_id, _unit_changed
+                    ),
+                )
+            )
+
+        _subscribe(source.entity_id)
+        self.config_entry.async_on_unload(_unsubscribe)
 
     def _source_unit_of_measurement(self, entity: RegistryEntry) -> str | None:
         """Use live units when a sleeping device has not registered them yet."""
@@ -447,6 +479,24 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
         if state := self.hass.states.get(entity.entity_id):
             return state.attributes.get(EntityStateAttribute.UNIT_OF_MEASUREMENT)
         return None
+
+    def wrapped_battery_state(self) -> State | None:
+        """Reject a conflicting unit if a previously linked sensor wakes up reporting non percentage."""
+        source = self.wrapped_battery
+        if not source or not (state := self.hass.states.get(source.entity_id)):
+            return None
+        if not validate_is_float(state.state):
+            return None
+        if state.attributes.get(EntityStateAttribute.UNIT_OF_MEASUREMENT) not in (
+            None,
+            PERCENTAGE,
+        ):
+            return None
+        if source.unit_of_measurement is None:
+            current = er.async_get(self.hass).async_get(source.id)
+            if not current or current.unit_of_measurement not in (None, PERCENTAGE):
+                return None
+        return state
 
     def _auto_replace_battery(self, *, notify_listeners: bool = False) -> None:
         """Record and raise events for an automatic battery replacement when enabled."""
@@ -464,79 +514,6 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
             self.source_entity_id or self.device_id,
             str(self.last_replaced),
         )
-
-    def _store_wrapped_entities(self) -> None:
-        """Store the current wrapped battery entities for future fallback."""
-        if self.wrapped_battery or self.wrapped_battery_low:
-            store_entry_update: dict = {}
-            if self.wrapped_battery:
-                previous_entity_percentage = self.wrapped_battery.entity_id
-                store_entry_update.update(
-                    {PREVIOUS_ENTITY_PERCENTAGE: previous_entity_percentage}
-                )
-
-            if self.wrapped_battery_low:
-                previous_entity_low = self.wrapped_battery_low.entity_id
-                store_entry_update.update({PREVIOUS_ENTITY_LOW: previous_entity_low})
-
-            if self.source_entity_id:
-                self.async_update_entity_config(
-                    entity_id=self.source_entity_id, data=store_entry_update
-                )
-            elif self.device_id:
-                self.async_update_device_config(
-                    device_id=self.device_id, data=store_entry_update
-                )
-
-    def _check_wrapped_entities_and_fallback(self) -> None:
-        """Check current wrapped entities and use fallback entities if the current ones are not available."""
-        if self.wrapped_battery and self.wrapped_battery_low:
-            return
-
-        store_entry = None
-        if self.source_entity_id:
-            store_entry = self.config_entry.runtime_data.store.async_get_entity(
-                self.source_entity_id
-            )
-        elif self.device_id:
-            store_entry = self.config_entry.runtime_data.store.async_get_device(
-                self.device_id
-            )
-
-        if not store_entry:
-            return
-
-        entity_registry = er.async_get(self.hass)
-        if not self.wrapped_battery:
-            previous_entity_id_percentage = store_entry.get(
-                PREVIOUS_ENTITY_PERCENTAGE, None
-            )
-            if previous_entity_id_percentage:
-                percentage_entity = entity_registry.async_get(
-                    previous_entity_id_percentage
-                )
-                if percentage_entity and (
-                    self.device_id is None
-                    or percentage_entity.device_id == self.device_id
-                ):
-                    self.wrapped_battery = percentage_entity
-
-                    _LOGGER.debug(
-                        "Falling back to previous entity for battery percentage: %s",
-                        previous_entity_id_percentage,
-                    )
-        if not self.wrapped_battery_low:
-            previous_entity_id_low = store_entry.get(PREVIOUS_ENTITY_LOW, None)
-            if previous_entity_id_low:
-                low_entity = entity_registry.async_get(previous_entity_id_low)
-                if low_entity and (
-                    self.device_id is None or low_entity.device_id == self.device_id
-                ):
-                    self.wrapped_battery_low = low_entity
-                    _LOGGER.debug(
-                        "Falling back to previous entity for battery low: %s",
-                        previous_entity_id_low,
-                    )
 
     @property
     def unique_id(self) -> str:

@@ -18,8 +18,6 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import (
     PERCENTAGE,
-    STATE_UNAVAILABLE,
-    STATE_UNKNOWN,
     EntityStateAttribute,
 )
 from homeassistant.core import Event, HomeAssistant, callback
@@ -480,33 +478,8 @@ class BatteryNotesBatteryPlusSensor(BatteryNotesBatteryPlusBaseSensor):
         if not self.coordinator.wrapped_battery:
             return
 
-        if (
-            (
-                wrapped_battery_state := self.hass.states.get(
-                    self.coordinator.wrapped_battery.entity_id
-                )
-            )
-            is None
-            or wrapped_battery_state.state
-            in [
-                STATE_UNAVAILABLE,
-                STATE_UNKNOWN,
-            ]
-            or not validate_is_float(wrapped_battery_state.state)
-        ):
-            _LOGGER.debug(
-                "Sensor.py -> wrapped_battery_state: %s", wrapped_battery_state
-            )
-            if wrapped_battery_state:
-                _LOGGER.debug(
-                    "Sensor.py -> wrapped_battery_state.state: <%s>",
-                    wrapped_battery_state.state,
-                )
-                _LOGGER.debug(
-                    "Sensor.py -> validate_is_float: <%s>",
-                    validate_is_float(wrapped_battery_state.state),
-                )
-
+        wrapped_battery_state = self.coordinator.wrapped_battery_state()
+        if wrapped_battery_state is None:
             if self.coordinator.retain_state:
                 return
             self._attr_native_value = None
@@ -533,20 +506,8 @@ class BatteryNotesBatteryPlusSensor(BatteryNotesBatteryPlusBaseSensor):
         if not self.coordinator.wrapped_battery:
             return
 
-        if (
-            (
-                wrapped_battery_state := self.hass.states.get(
-                    self.coordinator.wrapped_battery.entity_id
-                )
-            )
-            is None
-            or wrapped_battery_state.state
-            in [
-                STATE_UNAVAILABLE,
-                STATE_UNKNOWN,
-            ]
-            or not validate_is_float(wrapped_battery_state.state)
-        ):
+        wrapped_battery_state = self.coordinator.wrapped_battery_state()
+        if wrapped_battery_state is None:
             if self.coordinator.retain_state:
                 return
             self._attr_native_value = None

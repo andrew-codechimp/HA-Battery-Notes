@@ -40,8 +40,6 @@ class DeviceEntry:
     battery_last_replaced = attr.ib(type=datetime, default=None)
     battery_last_reported = attr.ib(type=datetime, default=None)
     battery_last_reported_level = attr.ib(type=float, default=None)
-    previous_entity_percentage = attr.ib(type=str, default=None)
-    previous_entity_low = attr.ib(type=str, default=None)
 
 
 @attr.s(slots=True, frozen=True)
@@ -53,8 +51,6 @@ class EntityEntry:
     battery_last_replaced = attr.ib(type=datetime, default=None)
     battery_last_reported = attr.ib(type=datetime, default=None)
     battery_last_reported_level = attr.ib(type=float, default=None)
-    previous_entity_percentage = attr.ib(type=str, default=None)
-    previous_entity_low = attr.ib(type=str, default=None)
 
 
 def _known_fields(entry_class: type, data: dict[str, Any]) -> dict[str, Any]:
@@ -297,7 +293,7 @@ class BatteryNotesStorage:
     def async_create_entity(
         self, entity_id: str, data: dict, save_delay: float = SAVE_DELAY
     ) -> EntityEntry | None:
-        """Create a new EntityEntry."""
+        """Create a new entity entry."""
         if entity_id in self.entities:
             return None
         new_entity = EntityEntry(**data, entity_id=entity_id)
@@ -307,7 +303,7 @@ class BatteryNotesStorage:
 
     @callback
     def async_delete_entity(self, entity_id: str) -> bool:
-        """Delete EntityEntry."""
+        """Delete entity entry."""
         if entity_id in self.entities:
             del self.entities[entity_id]
             self.async_schedule_save()
@@ -318,7 +314,7 @@ class BatteryNotesStorage:
     def async_update_entity(
         self, entity_id: str, changes: dict, save_delay: float = SAVE_DELAY
     ) -> EntityEntry:
-        """Update existing EntityEntry."""
+        """Update existing entity entry."""
         old = self.entities[entity_id]
         new = self.entities[entity_id] = attr.evolve(old, **changes)
         self.async_schedule_save(save_delay)

@@ -49,6 +49,7 @@ subentries. Do not introduce one parent config entry per device.
 | `config_entry.runtime_data` | `BatteryNotesData` |
 | `runtime_data.domain_config` | Shared `BatteryNotesDomainConfig` |
 | `runtime_data.store` | Shared `BatteryNotesStorage` |
+| `runtime_data.source_reload` | Shared debouncer for notes waiting for a battery percentage unit |
 | `runtime_data.loaded_subentries` | Copies of the subentries loaded at setup, used to detect changes/removals |
 | `runtime_data.subentry_coordinators` | One `BatteryNotesSubentryCoordinator` per loaded battery-note subentry |
 | `hass.data[MY_KEY]` | Domain config; import the typed key from `coordinator.py` |

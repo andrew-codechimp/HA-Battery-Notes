@@ -438,17 +438,12 @@ class BatteryNotesBatteryWrappedLowSensor(BatteryNotesNonTemplateBatteryLowSenso
         self.coordinator.wrapped_battery = source
 
     @callback
-    def _async_source_state_changed(self, event: Event[EventStateChangedData]) -> None:
+    def _async_source_state_changed(self, _event: Event[EventStateChangedData]) -> None:
         """Handle the wrapped battery becoming unavailable or invalid.
 
         Availability must recover even when Battery Plus is disabled.
         """
-        new_state = event.data["new_state"]
-        if (
-            new_state is None
-            or not validate_is_float(new_state.state)
-            or not self._attr_available
-        ):
+        if not self._attr_available or self.coordinator.wrapped_battery_state() is None:
             self._handle_coordinator_update()
 
     @callback
@@ -457,18 +452,7 @@ class BatteryNotesBatteryWrappedLowSensor(BatteryNotesNonTemplateBatteryLowSenso
 
         if (
             not self.coordinator.wrapped_battery
-            or (
-                wrapped_battery_state := self.hass.states.get(
-                    self.coordinator.wrapped_battery.entity_id
-                )
-            )
-            is None
-            or wrapped_battery_state.state
-            in [
-                STATE_UNAVAILABLE,
-                STATE_UNKNOWN,
-            ]
-            or not validate_is_float(wrapped_battery_state.state)
+            or self.coordinator.wrapped_battery_state() is None
         ):
             if not self.coordinator.retain_state:
                 self._attr_is_on = None

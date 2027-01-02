@@ -36,6 +36,7 @@ from homeassistant.helpers import (
     helper_integration,
     issue_registry as ir,
 )
+from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.device import async_entity_id_to_device_id
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
@@ -191,7 +192,18 @@ async def async_setup_entry(
         CONF_USER_LIBRARY, ""
     )
 
+    source_reload = Debouncer(
+        hass,
+        _LOGGER,
+        cooldown=1,
+        immediate=False,
+        function=partial(
+            hass.config_entries.async_schedule_reload, config_entry.entry_id
+        ),
+    )
+    config_entry.async_on_unload(source_reload.async_shutdown)
     config_entry.runtime_data = BatteryNotesData(
+        source_reload=source_reload,
         domain_config=domain_config,
         store=domain_config.store,
         loaded_subentries={

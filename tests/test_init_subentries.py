@@ -44,6 +44,7 @@ from homeassistant.const import (
     CONF_DEVICE_ID,
     EVENT_HOMEASSISTANT_START,
     PERCENTAGE,
+    STATE_UNAVAILABLE,
     EntityStateAttribute,
 )
 from homeassistant.core import CoreState, HomeAssistant
@@ -435,6 +436,276 @@ async def test_link_battery_percentage_units(
         "sensor", DOMAIN, f"{mock_subentry.unique_id}_battery_plus"
     )
     assert (battery_plus_id is not None) is expected_match
+
+
+@pytest.mark.parametrize("source_sensor", ["sensor"], indirect=True)
+async def test_previous_percentage_source(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_subentry: ConfigSubentry,
+    entity_registry: er.EntityRegistry,
+    source_sensor: er.RegistryEntry,
+) -> None:
+    """Reuse the existing Battery+ link while a sleeping sensor has no unit."""
+    entry = mock_config_entry
+    await setup_integration(hass, entry)
+    plus_id = entity_registry.async_get_entity_id(
+        "sensor", DOMAIN, f"{mock_subentry.unique_id}_battery_plus"
+    )
+    low_id = entity_registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{mock_subentry.unique_id}_battery_low"
+    )
+    assert plus_id is not None
+    assert low_id is not None
+    source_id = source_sensor.entity_id
+    entity_registry.async_update_entity(source_id, unit_of_measurement=None)
+    hass.states.async_set(source_id, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+
+    coordinator = entry.runtime_data.subentry_coordinators[mock_subentry.subentry_id]
+    assert coordinator.wrapped_battery == entity_registry.async_get(source_id)
+    assert hass.states.get(plus_id).state == STATE_UNAVAILABLE
+    assert hass.states.get(low_id).state == STATE_UNAVAILABLE
+
+    hass.states.async_set(
+        source_id, "3.1", {EntityStateAttribute.UNIT_OF_MEASUREMENT: "V"}
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(plus_id).state == STATE_UNAVAILABLE
+    assert hass.states.get(low_id).state == STATE_UNAVAILABLE
+    assert coordinator.current_battery_level is None
+
+    hass.states.async_set(
+        source_id, "5", {EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE}
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(plus_id).state == "5.0"
+    assert hass.states.get(low_id).state == "on"
+    assert (
+        entry.runtime_data.subentry_coordinators[mock_subentry.subentry_id]
+        is coordinator
+    )
+
+
+@pytest.mark.parametrize("source_sensor", ["sensor"], indirect=True)
+@pytest.mark.parametrize(
+    ("changes", "live_unit"),
+    [
+        pytest.param({"unit_of_measurement": "V"}, PERCENTAGE, id="registry-volts"),
+        pytest.param({}, "V", id="live-volts"),
+        pytest.param(
+            {"disabled_by": er.RegistryEntryDisabler.USER}, None, id="disabled"
+        ),
+        pytest.param(
+            {"original_device_class": SensorDeviceClass.VOLTAGE}, None, id="wrong-class"
+        ),
+    ],
+)
+async def test_reject_incompatible_previous_source(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    source_sensor: er.RegistryEntry,
+    changes: dict[str, Any],
+    live_unit: str | None,
+) -> None:
+    """A saved link cannot override disabled sources or incompatible metadata."""
+    await setup_integration(hass, mock_config_entry)
+    er.async_get(hass).async_update_entity(
+        source_sensor.entity_id, **{"unit_of_measurement": None, **changes}
+    )
+    hass.states.async_set(
+        source_sensor.entity_id,
+        "3.1",
+        {EntityStateAttribute.UNIT_OF_MEASUREMENT: live_unit},
+    )
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
+
+    coordinator = next(
+        iter(mock_config_entry.runtime_data.subentry_coordinators.values())
+    )
+    assert coordinator.wrapped_battery is None
+    assert not coordinator.is_orphaned
+
+
+@pytest.mark.parametrize("source_sensor", ["sensor"], indirect=True)
+@pytest.mark.parametrize(
+    "percentage_source_units", [(None, None, False)], indirect=True
+)
+@pytest.mark.parametrize(
+    "units",
+    [
+        pytest.param((None, PERCENTAGE), id="live"),
+        pytest.param((PERCENTAGE, None), id="registry"),
+    ],
+)
+@pytest.mark.usefixtures("percentage_source_units")
+async def test_percentage_unit_arrives_after_setup(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    source_sensor: er.RegistryEntry,
+    freezer: FrozenDateTimeFactory,
+    units: tuple[str | None, str | None],
+) -> None:
+    """Create both wrappers when an unconfirmed battery first reports its unit."""
+    registry_unit, live_unit = units
+    entity_registry = er.async_get(hass)
+    entry = mock_config_entry
+    mock_subentry = next(iter(entry.subentries.values()))
+    await setup_integration(hass, entry)
+    coordinator = entry.runtime_data.subentry_coordinators[mock_subentry.subentry_id]
+    assert not coordinator.is_orphaned
+    assert coordinator.wrapped_battery is None
+    source_id = source_sensor.entity_id
+    with patch.object(
+        hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
+    ) as reload_entry:
+        hass.states.async_set(source_id, "5")
+        freezer.tick(timedelta(minutes=5))
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done(wait_background_tasks=True)
+        reload_entry.assert_not_awaited()
+        assert (
+            ir.async_get(hass).async_get_issue(
+                DOMAIN, missing_device_issue_id(mock_subentry.subentry_id)
+            )
+            is None
+        )
+
+        hass.states.async_set(
+            source_id, "5", {EntityStateAttribute.UNIT_OF_MEASUREMENT: live_unit}
+        )
+        await hass.async_block_till_done()
+        entity_registry.async_update_entity(
+            source_id, unit_of_measurement=registry_unit
+        )
+        await hass.async_block_till_done()
+        freezer.tick(timedelta(seconds=2))
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done(wait_background_tasks=True)
+        reload_entry.assert_awaited_once_with(entry.entry_id)
+
+    plus_id = entity_registry.async_get_entity_id(
+        "sensor", DOMAIN, f"{mock_subentry.unique_id}_battery_plus"
+    )
+    low_id = entity_registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{mock_subentry.unique_id}_battery_low"
+    )
+    assert plus_id is not None
+    assert low_id is not None
+    assert hass.states.get(plus_id).state == "5.0"
+    assert hass.states.get(low_id).state == "on"
+
+
+@pytest.mark.parametrize("note_source", ["device"])
+@pytest.mark.parametrize("source_sensor", ["sensor"], indirect=True)
+@pytest.mark.parametrize(
+    "percentage_source_units", [(None, None, False)], indirect=True
+)
+@pytest.mark.usefixtures("percentage_source_units")
+async def test_pending_unit_listener_cleanup(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    source_sensor: er.RegistryEntry,
+    entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Unloading cancels a pending reload and removes other source listeners."""
+    device_id = source_sensor.device_id
+    second = entity_registry.async_get_or_create(
+        "sensor",
+        "test",
+        "second",
+        device_id=device_id,
+        original_device_class=SensorDeviceClass.BATTERY,
+    )
+    await setup_integration(hass, mock_config_entry)
+    with patch.object(hass.config_entries, "async_reload") as reload_entry:
+        entity_registry.async_update_entity(
+            second.entity_id, unit_of_measurement=PERCENTAGE
+        )
+        await hass.async_block_till_done()
+        assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+        hass.states.async_set(
+            source_sensor.entity_id,
+            "5",
+            {EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE},
+        )
+        await hass.async_block_till_done()
+        freezer.tick(timedelta(seconds=2))
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done(wait_background_tasks=True)
+        reload_entry.assert_not_awaited()
+
+
+@pytest.mark.parametrize("note_source", ["device"])
+@pytest.mark.parametrize("source_sensor", ["sensor"], indirect=True)
+@pytest.mark.parametrize(
+    "percentage_source_units", [(None, None, False)], indirect=True
+)
+@pytest.mark.usefixtures("percentage_source_units")
+async def test_sleeping_devices_wake_together(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    source_sensor: er.RegistryEntry,
+    source_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Follow a pending device sensor rename and batch both recoveries into one reload."""
+    registry = er.async_get(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=source_config_entry.entry_id,
+        identifiers={("test", "second-device")},
+    )
+    second = registry.async_get_or_create(
+        "sensor",
+        "test",
+        "second",
+        device_id=device.id,
+        original_device_class=SensorDeviceClass.BATTERY,
+    )
+    first_note = next(iter(mock_config_entry.subentries.values()))
+    second_note = replace(
+        first_note,
+        unique_id="bn_second",
+        subentry_id="second-note",
+        data=MappingProxyType({**first_note.data, CONF_DEVICE_ID: device.id}),
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=mock_config_entry.version,
+        options=mock_config_entry.options,
+        subentries_data=[first_note.as_dict(), second_note.as_dict()],
+    )
+    await setup_integration(hass, entry)
+    renamed = registry.async_update_entity(
+        source_sensor.entity_id, new_entity_id="sensor.renamed_battery"
+    )
+    await hass.async_block_till_done()
+    with patch.object(
+        hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
+    ) as reload_entry:
+        for source in (renamed, second):
+            hass.states.async_set(
+                source.entity_id,
+                "45",
+                {EntityStateAttribute.UNIT_OF_MEASUREMENT: PERCENTAGE},
+            )
+            await hass.async_block_till_done()
+        freezer.tick(timedelta(seconds=2))
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done(wait_background_tasks=True)
+        reload_entry.assert_awaited_once_with(entry.entry_id)
+    coordinators = entry.runtime_data.subentry_coordinators
+    assert (
+        coordinators[first_note.subentry_id].wrapped_battery.entity_id
+        == renamed.entity_id
+    )
+    assert (
+        coordinators[second_note.subentry_id].wrapped_battery.entity_id
+        == second.entity_id
+    )
 
 
 async def test_subentry_follows_source(

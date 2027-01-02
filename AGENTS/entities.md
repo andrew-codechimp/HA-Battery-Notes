@@ -35,6 +35,10 @@ Read when adding entities or changing source selection, device association, uniq
   units, or battery-class binary sensors. Device notes prefer percentage sources. Battery
   voltage sensors must not be mistaken for percentage sources. Units can fall
   back to live state attributes when the registry does not yet contain them.
+  If both units are missing, reuse the Battery+ registry option for the same
+  eligible source. Otherwise watch the candidate's state and registry for a
+  percentage unit and coalesce reloads across notes. Missing units alone never
+  trigger orphan repairs.
   Manual entity notes can use other registered entities with templates; entities
   absent from the entity registry are rejected by the flow.
 - A missing source leaves a fully initialized orphaned coordinator. Platforms
