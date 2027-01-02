@@ -16,6 +16,8 @@ from custom_components.battery_notes.const import (
     LAST_REPLACED,
     LAST_REPORTED,
     LAST_REPORTED_LEVEL,
+    PREVIOUS_ENTITY_LOW,
+    PREVIOUS_ENTITY_PERCENTAGE,
 )
 from custom_components.battery_notes.repairs import CompositeDeviceIdRepairFlow
 from custom_components.battery_notes.store import async_get_registry
@@ -231,6 +233,8 @@ async def test_composite_entity_note_uses_current_device(
     assert store.async_get_entity(battery_note_sensor.entity_id) == {
         "entity_id": battery_note_sensor.entity_id,
         **history,
+        PREVIOUS_ENTITY_PERCENTAGE: battery_note_sensor.entity_id,
+        PREVIOUS_ENTITY_LOW: None,
     }
     assert coordinator.last_replaced == history[LAST_REPLACED]
     assert coordinator.last_reported == history[LAST_REPORTED]

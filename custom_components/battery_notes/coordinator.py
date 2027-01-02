@@ -72,6 +72,8 @@ from .const import (
     LAST_REPLACED,
     LAST_REPORTED,
     LAST_REPORTED_LEVEL,
+    PREVIOUS_ENTITY_LOW,
+    PREVIOUS_ENTITY_PERCENTAGE,
 )
 from .filters import LowOutlierFilter
 from .store import REPORTED_SAVE_DELAY, SAVE_DELAY, BatteryNotesStorage
@@ -306,9 +308,17 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
 
     def _link_to_source(self) -> bool:
         """Link the note to its configured source."""
-        if self.source_entity_id:
-            return self._link_to_source_by_entity()
-        return self._link_to_source_by_device()
+        linked = (
+            self._link_to_source_by_entity()
+            if self.source_entity_id
+            else self._link_to_source_by_device()
+        )
+        if not linked:
+            return False
+
+        self._store_wrapped_entities()
+        self._check_wrapped_entities_and_fallback()
+        return True
 
     def _link_to_source_by_entity(self) -> bool:
         """Get the source entity, determine name and associate our wrapped battery if available."""
@@ -454,6 +464,79 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
             self.source_entity_id or self.device_id,
             str(self.last_replaced),
         )
+
+    def _store_wrapped_entities(self) -> None:
+        """Store the current wrapped battery entities for future fallback."""
+        if self.wrapped_battery or self.wrapped_battery_low:
+            store_entry_update: dict = {}
+            if self.wrapped_battery:
+                previous_entity_percentage = self.wrapped_battery.entity_id
+                store_entry_update.update(
+                    {PREVIOUS_ENTITY_PERCENTAGE: previous_entity_percentage}
+                )
+
+            if self.wrapped_battery_low:
+                previous_entity_low = self.wrapped_battery_low.entity_id
+                store_entry_update.update({PREVIOUS_ENTITY_LOW: previous_entity_low})
+
+            if self.source_entity_id:
+                self.async_update_entity_config(
+                    entity_id=self.source_entity_id, data=store_entry_update
+                )
+            elif self.device_id:
+                self.async_update_device_config(
+                    device_id=self.device_id, data=store_entry_update
+                )
+
+    def _check_wrapped_entities_and_fallback(self) -> None:
+        """Check current wrapped entities and use fallback entities if the current ones are not available."""
+        if self.wrapped_battery and self.wrapped_battery_low:
+            return
+
+        store_entry = None
+        if self.source_entity_id:
+            store_entry = self.config_entry.runtime_data.store.async_get_entity(
+                self.source_entity_id
+            )
+        elif self.device_id:
+            store_entry = self.config_entry.runtime_data.store.async_get_device(
+                self.device_id
+            )
+
+        if not store_entry:
+            return
+
+        entity_registry = er.async_get(self.hass)
+        if not self.wrapped_battery:
+            previous_entity_id_percentage = store_entry.get(
+                PREVIOUS_ENTITY_PERCENTAGE, None
+            )
+            if previous_entity_id_percentage:
+                percentage_entity = entity_registry.async_get(
+                    previous_entity_id_percentage
+                )
+                if percentage_entity and (
+                    self.device_id is None
+                    or percentage_entity.device_id == self.device_id
+                ):
+                    self.wrapped_battery = percentage_entity
+
+                    _LOGGER.debug(
+                        "Falling back to previous entity for battery percentage: %s",
+                        previous_entity_id_percentage,
+                    )
+        if not self.wrapped_battery_low:
+            previous_entity_id_low = store_entry.get(PREVIOUS_ENTITY_LOW, None)
+            if previous_entity_id_low:
+                low_entity = entity_registry.async_get(previous_entity_id_low)
+                if low_entity and (
+                    self.device_id is None or low_entity.device_id == self.device_id
+                ):
+                    self.wrapped_battery_low = low_entity
+                    _LOGGER.debug(
+                        "Falling back to previous entity for battery low: %s",
+                        previous_entity_id_low,
+                    )
 
     @property
     def unique_id(self) -> str:
