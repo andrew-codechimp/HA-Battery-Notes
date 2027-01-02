@@ -304,11 +304,15 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
             translation_placeholders={"name": self.subentry.title},
         )
 
-    def _link_to_source(self) -> bool:  # noqa: PLR0912
-        """Get the source device or entity, determine name and associate our wrapped battery if available."""
-        device_registry = dr.async_get(self.hass)
-        entity_registry = er.async_get(self.hass)
+    def _link_to_source(self) -> bool:
+        """Link the note to its configured source."""
+        if self.source_entity_id:
+            return self._link_to_source_by_entity()
+        return self._link_to_source_by_device()
 
+    def _link_to_source_by_entity(self) -> bool:
+        """Get the source entity, determine name and associate our wrapped battery if available."""
+        entity_registry = er.async_get(self.hass)
         if self.source_entity_id:
             entity = entity_registry.async_get(self.source_entity_id)
 
@@ -351,74 +355,78 @@ class BatteryNotesSubentryCoordinator(DataUpdateCoordinator[None]):
                 )
 
             self.device_name = self.subentry.title
-        else:
-            if self.device_id is not None:
-                device_entities: list[RegistryEntry] = (
-                    entity_registry.entities.get_entries_for_device_id(
-                        self.device_id, include_disabled_entities=False
+        return True
+
+    def _link_to_source_by_device(self) -> bool:
+        """Get the source device determine name and associate our wrapped battery if available."""
+        device_registry = dr.async_get(self.hass)
+        entity_registry = er.async_get(self.hass)
+
+        if self.device_id is not None:
+            device_entities: list[RegistryEntry] = (
+                entity_registry.entities.get_entries_for_device_id(
+                    self.device_id, include_disabled_entities=False
+                )
+            )
+
+            candidates = (
+                entity
+                for entity in device_entities
+                if entity.domain in [SENSOR_DOMAIN, BINARY_SENSOR_DOMAIN]
+                and entity.platform
+                and entity.platform != DOMAIN
+            )
+
+            # Sort entities to prioritize SENSOR_DOMAIN before BINARY_SENSOR_DOMAIN
+            sorted_entities = sorted(
+                candidates,
+                key=lambda e: (e.domain != SENSOR_DOMAIN, e.entity_id),
+            )
+
+            for entity in sorted_entities:
+                device_class = entity.device_class or entity.original_device_class
+
+                if entity.domain == SENSOR_DOMAIN:
+                    if device_class != SensorDeviceClass.BATTERY:
+                        continue
+                    if self._source_unit_of_measurement(entity) != PERCENTAGE:
+                        continue
+                    self.wrapped_battery = entity_registry.async_get(entity.entity_id)
+                    break
+
+                if entity.domain == BINARY_SENSOR_DOMAIN:
+                    if device_class != BinarySensorDeviceClass.BATTERY:
+                        continue
+                    self.wrapped_battery_low = entity_registry.async_get(
+                        entity.entity_id
                     )
-                )
-
-                candidates = (
-                    entity
-                    for entity in device_entities
-                    if entity.domain in [SENSOR_DOMAIN, BINARY_SENSOR_DOMAIN]
-                    and entity.platform
-                    and entity.platform != DOMAIN
-                )
-
-                # Sort entities to prioritize SENSOR_DOMAIN before BINARY_SENSOR_DOMAIN
-                sorted_entities = sorted(
-                    candidates,
-                    key=lambda e: (e.domain != SENSOR_DOMAIN, e.entity_id),
-                )
-
-                for entity in sorted_entities:
-                    device_class = entity.device_class or entity.original_device_class
-
-                    if entity.domain == SENSOR_DOMAIN:
-                        if device_class != SensorDeviceClass.BATTERY:
-                            continue
-                        if self._source_unit_of_measurement(entity) != PERCENTAGE:
-                            continue
-                        self.wrapped_battery = entity_registry.async_get(
-                            entity.entity_id
-                        )
+                    if self.wrapped_battery:
                         break
 
-                    if entity.domain == BINARY_SENSOR_DOMAIN:
-                        if device_class != BinarySensorDeviceClass.BATTERY:
-                            continue
-                        self.wrapped_battery_low = entity_registry.async_get(
-                            entity.entity_id
-                        )
-                        if self.wrapped_battery:
-                            break
+        device_entry = None
+        if self.device_id:
+            device_entry = device_registry.async_get(self.device_id)
+        if device_entry:
+            self.device_name = (
+                self.subentry.title
+                if self.subentry
+                else device_entry.name_by_user or device_entry.name or ""
+            )
+            ir.async_delete_issue(
+                self.hass,
+                DOMAIN,
+                missing_device_issue_id(self.subentry.subentry_id),
+                defer_to_refresh=True,
+            )
+        else:
+            self.device_name = self.subentry.title
 
-            device_entry = None
-            if self.device_id:
-                device_entry = device_registry.async_get(self.device_id)
-            if device_entry:
-                self.device_name = (
-                    self.subentry.title
-                    if self.subentry
-                    else device_entry.name_by_user or device_entry.name or ""
-                )
-                ir.async_delete_issue(
-                    self.hass,
-                    DOMAIN,
-                    missing_device_issue_id(self.subentry.subentry_id),
-                    defer_to_refresh=True,
-                )
-            else:
-                self.device_name = self.subentry.title
-
-                _LOGGER.warning(
-                    "%s is orphaned, unable to find device %s",
-                    self.subentry.subentry_id,
-                    self.device_id,
-                )
-                return False
+            _LOGGER.warning(
+                "%s is orphaned, unable to find device %s",
+                self.subentry.subentry_id,
+                self.device_id,
+            )
+            return False
 
         return True
 
